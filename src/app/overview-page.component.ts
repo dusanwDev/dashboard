@@ -347,7 +347,7 @@ export class OverviewPageComponent implements OnInit {
       return;
     }
     console.log('ngOnInitCalled')
-    this.fetchAndDisplayStocks();
+    
     await this.loadFavoritesForSummaryCards();
     await this.fetchFavorites(); // For favorites tab
     this.searchInput$.pipe(debounceTime(500)).subscribe(term => {
@@ -368,8 +368,10 @@ export class OverviewPageComponent implements OnInit {
     this.pageLoad$
       .pipe(
         switchMap((pageIndex) => {
+          console.log('switchMap', pageIndex);
           const start = pageIndex * this.rows;
           const end = start + this.rows;
+          console.log('pageIndex', pageIndex);
           let pageStocks: { symbol: string; description: string; sector: string; subIndustry: string }[];
           if (this.isSearching && this.searchResults.length > 0) {
             pageStocks = this.searchResults.slice(start, end);
@@ -408,6 +410,7 @@ export class OverviewPageComponent implements OnInit {
         })
       )
       .subscribe(stocksWithPrices => {
+        console.log('stocksWithPrices', stocksWithPrices);
         const sorted = stocksWithPrices
           .map(stock => ({ ...stock, marketCap: '' }))
           .sort((a, b) => Number(b.price) - Number(a.price));
@@ -416,6 +419,8 @@ export class OverviewPageComponent implements OnInit {
         this.hasLoadedOnce = true;
         this.cdr.markForCheck();
       });
+
+      this.fetchAndDisplayStocks();
   }
 
   async loadFavoritesForSummaryCards() {
@@ -515,6 +520,7 @@ export class OverviewPageComponent implements OnInit {
   }
 
   loadPage(pageIndex: number) {
+    console.log('loadPageMethod', pageIndex);
     this.pageLoad$.next(pageIndex);
   }
 
