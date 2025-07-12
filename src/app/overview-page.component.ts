@@ -46,7 +46,8 @@ interface Stock {
   selector: 'app-overview-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [CommonModule, NgClass, NgFor, NgIf, TableModule, FormsModule, StockTableComponent], // CommonModule added
+  // CommonModule is essential here for pipes like 'number'
+  imports: [CommonModule, NgClass, NgFor, NgIf, TableModule, FormsModule, StockTableComponent],
   animations: [
     trigger('fadeInOut', [
       transition(':enter', [
@@ -125,31 +126,19 @@ interface Stock {
         </div>
 
         <ng-container *ngIf="!loadingStocks() && (!isSearching || pagedStocks.length > 0)">
-          <p-table #dt
-            [value]="pagedStocks"
-            [paginator]="true"
-            [rows]="rows"
-            [totalRecords]="totalRecords"
-            [rowsPerPageOptions]="[10, 20, 50]"
-            [lazy]="true"
-            (onLazyLoad)="onLazyLoad($event)"
-            class="p-datatable-sm bg-[#181A20] rounded-xl"
-            styleClass="w-full border-separate border-spacing-0"
-            [scrollable]="true"
-            scrollHeight="500px"
-          >
-            <ng-template pTemplate="header">
+          <table class="min-w-full divide-y divide-gray-700">
+            <thead>
               <tr>
-                <th>Symbol</th>
-                <th>Description</th>
-                <th>Sector</th>
-                <th>Sub-Industry</th>
-                <th>Price</th>
-                <th></th>
+                <th class="text-left">Symbol</th>
+                <th class="text-left">Description</th>
+                <th class="text-left">Sector</th>
+                <th class="text-left">Sub-Industry</th>
+                <th class="text-left">Price</th>
+                <th class="text-left"></th>
               </tr>
-            </ng-template>
-            <ng-template pTemplate="body" let-stock>
-              <tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let stock of pagedStocks">
                 <td class="text-white border-none">{{stock.symbol}}</td>
                 <td class="text-white border-none">{{stock.description}}</td>
                 <td class="text-white border-none">{{stock.sector}}</td>
@@ -162,15 +151,31 @@ interface Stock {
                   </button>
                 </td>
               </tr>
-            </ng-template>
-            <ng-template pTemplate="emptymessage">
-              <tr>
-                <td [attr.colspan]="6" class="text-center text-gray-400 py-4">
-                  No stocks found.
-                </td>
-              </tr>
-            </ng-template>
-          </p-table>
+              <tr *ngIf="pagedStocks.length === 0"><td colspan="6" class="text-center text-gray-400 py-4">No stocks found.</td></tr>
+            </tbody>
+          </table>
+          <div class="flex justify-end mt-8 gap-1">
+            <button (click)="goToPage(0)" [disabled]="currentPage === 0" class="px-2 py-1 rounded text-white" aria-label="First page">&lt;&lt;</button>
+            <button (click)="goToPage(currentPage - 1)" [disabled]="currentPage === 0" class="px-2 py-1 rounded text-white" aria-label="Previous page">&lt;</button>
+            <ng-container *ngFor="let page of paginationRange">
+              <button
+                *ngIf="isNumber(page); else ellipsis"
+                (click)="goToPage(+page - 1)"
+                [ngClass]="{
+                  'bg-gray-700 text-yellow-400': currentPage === (+page - 1),
+                  'bg-transparent text-white hover:bg-gray-800': currentPage !== (+page - 1)
+                }"
+                class="px-3 py-1 rounded transition"
+              >
+                {{ page }}
+              </button>
+              <ng-template #ellipsis>
+                <span class="px-2 py-1 text-gray-400 select-none">...</span>
+              </ng-template>
+            </ng-container>
+            <button (click)="goToPage(currentPage + 1)" [disabled]="currentPage + 1 >= totalPages" class="px-2 py-1 rounded text-white" aria-label="Next page">&gt;</button>
+            <button (click)="goToPage(totalPages - 1)" [disabled]="currentPage + 1 >= totalPages" class="px-2 py-1 rounded text-white" aria-label="Last page">&gt;&gt;</button>
+          </div>
         </ng-container>
 
         <div *ngIf="!loadingStocks() && isSearching && pagedStocks.length === 0" class="flex flex-col items-center justify-center py-12 text-gray-400">
@@ -202,7 +207,7 @@ interface Stock {
       <ng-container *ngIf="activeTab() === 2">
         <div class="bg-[#23262F] rounded-xl p-8 text-white text-center text-2xl">AI Analysis coming soon...</div>
       </ng-container>
-      <div *ngIf="showSnackbar" class="fixed top-6 right-6 bg-green-500 text-white px-6 py-3 rounded shadow-lg transition-opacity duration-300 z-50">
+      <div *ngIf="showSnackbar" @fadeInOut class="fixed top-6 right-6 bg-green-500 text-white px-6 py-3 rounded shadow-lg transition-opacity duration-300 z-50">
         {{ snackbarMessage }}
       </div>
     </main>
@@ -239,17 +244,34 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
     { symbol: 'ETH', name: 'Ethereum', price: '$2,441.46', change: '-0.26%', volume: '$15.38B', marketCap: '$296.24B', icon: 'pi pi-ethereum' },
     { symbol: 'USDT', name: 'TetherUS', price: '$1.00', change: '-0.04%', volume: '$60.65B', marketCap: '$157.53B', icon: 'pi pi-dollar' },
     { symbol: 'XRP', name: 'XRP', price: '$2.09', change: '-3.48%', volume: '$3.31B', marketCap: '$123.87B', icon: 'pi pi-dollar' },
-    { symbol: 'BNB', name: 'BNB', price: '$645.02', change: '+0.21%', volume: '$1.40B', marketCap: '$91.13B', icon: 'pi pi-bitcoin' },
+    { symbol: 'BNB', name: 'BNB', price: '$645.02', change: '+0.21%', volume: '$1.40B', marketCap: '$91.13B', icon: 'pi phi-bitcoin' },
     { symbol: 'SOL', name: 'Solana', price: '$141.83', change: '-1.14%', volume: '$3.47B', marketCap: '$76.27B', icon: 'pi pi-ethereum' },
   ];
 
-  rows = 10;
-  totalRecords = 0;
-  allStocks: { symbol: string; description: string; sector: string; subIndustry: string }[] = [];
-  // `stocks` signal is not used in the template's p-table value, consider removing if truly unused.
-  stocks = signal<{ symbol: string; description: string; sector: string; subIndustry: string; price: string; marketCap: string }[]>([]);
-  currentPage = 0; // This might be better managed by the lazyLoad event itself
-  searchResults: { symbol: string; description: string; sector: string; subIndustry: string }[] = [];
+  // Remove PrimeNG table and lazy loading logic
+  currentPage: number = 0;
+  rowsPerPage: number = 10;
+
+  get pagedStocks(): Stock[] {
+    const source = this.isSearching ? this.searchResults : this.allStocks;
+    const start = this.currentPage * this.rowsPerPage;
+    return source.slice(start, start + this.rowsPerPage);
+  }
+
+  get totalPages(): number {
+    const source = this.isSearching ? this.searchResults : this.allStocks;
+    return Math.ceil(source.length / this.rowsPerPage);
+  }
+
+  goToPage(page: number) {
+    if (page < 0 || page >= this.totalPages) return;
+    this.currentPage = page;
+    this.loadPage(page, true); // Fetch prices for the new page
+    this.cdr.markForCheck();
+  }
+
+  // Remove all dt, onLazyLoad, and PrimeNG table logic from the template
+  searchResults: Stock[] = [];
   isSearching = false;
 
   private finnhub = inject(FinnhubService);
@@ -271,7 +293,7 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
   private searchInput$ = new Subject<string>(); // Keep as private
 
   // Explicitly type pagedStocks as an array of Stock
-  pagedStocks: Stock[] = [];
+  allStocks: Stock[] = [];
 
   loadingStocks = signal(false);
   hasLoadedOnce = false; // Indicates if data has been fetched at least once
@@ -281,7 +303,17 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
   private pageLoad$ = new Subject<{ pageIndex: number, forceRefresh: boolean }>(); // Subject to trigger page loads
   private quoteCache = new Map<string, number>();
 
-  @ViewChild('dt') dt!: Table; // Using definite assignment assertion (good for ViewChild)
+  // Helper to ensure searchResults are always Stock[]
+  private mapToStockArray(arr: any[]): Stock[] {
+    return arr.map(s => ({
+      symbol: s.symbol,
+      description: s.description,
+      sector: s.sector || '',
+      subIndustry: s.subIndustry || '',
+      price: typeof s.price === 'number' ? s.price : 0,
+      marketCap: typeof s.marketCap === 'string' ? s.marketCap : ''
+    }));
+  }
 
   // --- FAVORITES LOGIC ---
   allFavorites: Stock[] = []; // Typed for consistency
@@ -299,14 +331,7 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
     try {
       const favorites = await this.superbaseService.getFavorites();
       // Ensure favorites are typed correctly if needed, or map them to the Stock interface
-      this.allFavorites = favorites.map((fav: any) => ({
-        symbol: fav.symbol,
-        description: fav.description,
-        price: fav.price,
-        sector: fav.sector || '',
-        subIndustry: fav.subIndustry || '',
-        marketCap: fav.marketCap || ''
-      }));
+      this.allFavorites = this.mapToStockArray(favorites);
       this.filterFavoritesByCategory();
       this.groupFavoritesForSummary();
       this.favoritesHasLoadedOnce = true;
@@ -320,15 +345,17 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
   }
 
   filterFavoritesByCategory() {
-    const filtered = this.allFavorites.filter(f => (f.marketCap || '').toUpperCase() === this.activeCategory().toUpperCase()); // Assuming marketCap stores the market
+    const allFavs = this.mapToStockArray(this.allFavorites);
+    const filtered = allFavs.filter(f => (f.marketCap || '').toUpperCase() === this.activeCategory().toUpperCase()); // Assuming marketCap stores the market
     this.favoritesTotalRecords = filtered.length;
-    this.pagedFavorites = filtered.slice(0, this.rows); // Slice based on rows
+    this.pagedFavorites = filtered.slice(0, this.rowsPerPage); // Slice based on rowsPerPage
   }
 
   groupFavoritesForSummary() {
-    this.sp500Favorites = this.allFavorites.filter(f => (f.marketCap || '').toUpperCase() === 'S&P 500');
-    this.nasdaqFavorites = this.allFavorites.filter(f => (f.marketCap || '').toUpperCase() === 'NASDAQ');
-    this.nyseFavorites = this.allFavorites.filter(f => (f.marketCap || '').toUpperCase() === 'NYSE');
+    const allFavs = this.mapToStockArray(this.allFavorites);
+    this.sp500Favorites = allFavs.filter(f => (f.marketCap || '').toUpperCase() === 'S&P 500');
+    this.nasdaqFavorites = allFavs.filter(f => (f.marketCap || '').toUpperCase() === 'NASDAQ');
+    this.nyseFavorites = allFavs.filter(f => (f.marketCap || '').toUpperCase() === 'NYSE');
   }
 
   selectFavoritesCategory(category: string) {
@@ -339,19 +366,21 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
 
   onFavoritesSearchChange(term: string) {
     this.favoritesSearchTerm.set(term);
-    const filtered = this.allFavorites.filter(f =>
+    const allFavs = this.mapToStockArray(this.allFavorites);
+    const filtered = allFavs.filter(f =>
       (f.marketCap || '').toUpperCase() === this.activeCategory().toUpperCase() &&
       (f.symbol.toLowerCase().includes(term.toLowerCase()) || f.description.toLowerCase().includes(term.toLowerCase()))
     );
     this.favoritesTotalRecords = filtered.length;
-    this.pagedFavorites = filtered.slice(0, this.rows); // Slice based on rows
+    this.pagedFavorites = filtered.slice(0, this.rowsPerPage); // Slice based on rowsPerPage
     this.cdr.markForCheck(); // Trigger change detection
   }
 
   onFavoritesLazyLoad(event: any) {
     const pageIndex = event.first / event.rows;
-    const filtered = this.allFavorites.filter(f => (f.marketCap || '').toUpperCase() === this.activeCategory().toUpperCase());
-    this.pagedFavorites = filtered.slice(pageIndex * this.rows, (pageIndex + 1) * this.rows);
+    const allFavs = this.mapToStockArray(this.allFavorites);
+    const filtered = allFavs.filter(f => (f.marketCap || '').toUpperCase() === this.activeCategory().toUpperCase());
+    this.pagedFavorites = filtered.slice(pageIndex * this.rowsPerPage, (pageIndex + 1) * this.rowsPerPage);
     this.cdr.markForCheck(); // Trigger change detection
   }
 
@@ -392,18 +421,16 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
           console.log('switchMap triggered for pageIndex:', pageIndex, 'forceRefresh:', forceRefresh);
 
           // Determine the source of stocks (allStocks or searchResults)
-          let sourceStocks: { symbol: string; description: string; sector: string; subIndustry: string }[];
+          let sourceStocks: Stock[];
           if (this.isSearching && this.searchResults.length > 0) {
-            sourceStocks = this.searchResults;
-            this.totalRecords = this.searchResults.length;
+            sourceStocks = this.mapToStockArray(this.searchResults);
           } else {
             sourceStocks = this.allStocks;
-            this.totalRecords = this.allStocks.length;
           }
 
           // Slice the relevant portion for the current page
-          const start = pageIndex * this.rows;
-          const end = Math.min(start + this.rows, sourceStocks.length); // Ensure 'end' doesn't exceed array length
+          const start = pageIndex * this.rowsPerPage;
+          const end = Math.min(start + this.rowsPerPage, sourceStocks.length); // Ensure 'end' doesn't exceed array length
           const pageStocksToFetch = sourceStocks.slice(start, end);
 
           this.loadingStocks.set(true); // Set loading state
@@ -451,19 +478,21 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
         })
       )
       .subscribe(stocksWithPrices => {
-        console.log('stocksWithPrices received:', stocksWithPrices);
-        // Sort and assign to pagedStocks
-        const sorted = stocksWithPrices
-          .sort((a, b) => Number(b.price) - Number(a.price)); // Ensure price is number for sorting
-
-        this.pagedStocks = sorted;
+        // Update the prices in the underlying array so the table displays them
+        const source = this.isSearching ? this.searchResults : this.allStocks;
+        stocksWithPrices.forEach(updated => {
+          const idx = source.findIndex(s => s.symbol === updated.symbol);
+          if (idx !== -1) {
+            source[idx].price = updated.price;
+          }
+        });
         this.hasLoadedOnce = true;
-        this.cdr.markForCheck(); // Crucial for OnPush: Notify Angular of changes
+        this.cdr.markForCheck();
       }, error => {
         console.error('Error in pageLoad$ subscription:', error);
         this.loadingStocks.set(false);
         this.hasLoadedOnce = true; // Mark as loaded even if there was an error
-        this.pagedStocks = []; // Clear data on error
+        // this.pagedStocks = []; // Removed
         this.cdr.markForCheck();
       });
 
@@ -478,15 +507,13 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
       }
       this.isSearching = true;
       // Filter from the entire allStocks list for search results
-      this.searchResults = this.allStocks.filter(stock =>
+      this.searchResults = this.mapToStockArray(this.allStocks.filter(stock =>
         stock.symbol.toLowerCase().includes(lowerTerm) ||
         stock.description.toLowerCase().includes(lowerTerm)
-      );
+      ));
       // Reset PrimeNG table to first page after search
-      if (this.dt) {
-        this.dt.first = 0; // Reset paginator to first page
-        this.cdr.markForCheck();
-      }
+      this.currentPage = 0; // Reset paginator to first page
+      this.cdr.markForCheck();
       this.loadPage(0, true); // Load the first page of search results, force refresh quotes
     });
 
@@ -507,7 +534,6 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
     //   this.dt.reset(); // This triggers onLazyLoad for the first page
     // }
   }
-
 
   async loadFavoritesForSummaryCards() {
     try {
@@ -557,7 +583,9 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
             symbol: s.Symbol,
             description: s.Security,
             sector: s["GICS Sector"] || '',
-            subIndustry: s["GICS Sub-Industry"] || ''
+            subIndustry: s["GICS Sub-Industry"] || '',
+            price: 0,
+            marketCap: ''
           }));
           this.sp500Symbols = new Set(stocks.map(s => s.symbol));
           return stocks;
@@ -569,7 +597,9 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
           symbol: s.symbol,
           description: s.security,
           sector: s.GICS_sector || '',
-          subIndustry: s.GICS_sub_industry || ''
+          subIndustry: s.GICS_sub_industry || '',
+          price: 0,
+          marketCap: ''
         })))
       );
     } else if (this.activeCategory() === 'NYSE') {
@@ -578,7 +608,9 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
           symbol: s.symbol,
           description: s.security,
           sector: s.GICS_sector || '',
-          subIndustry: s.GICS_sub_industry || ''
+          subIndustry: s.GICS_sub_industry || '',
+          price: 0,
+          marketCap: ''
         })))
       );
     } else {
@@ -595,27 +627,18 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
         filtered = stocks.filter(s => !this.sp500Symbols.has(s.symbol));
       }
 
-      this.allStocks = filtered;
-      this.totalRecords = filtered.length;
+      // Always map to Stock[]
+      this.allStocks = this.mapToStockArray(filtered);
       this.hasLoadedOnce = false; // Reset hasLoadedOnce until data is actually displayed
       this.quoteCache.clear(); // Clear cache when changing categories/filters
-
-      // Reset PrimeNG table to first page when new data is loaded
-      if (this.dt) {
-        this.dt.first = 0; // Reset paginator to first page
-        this.cdr.markForCheck();
-      }
-
-      // Manually trigger the first page load for the newly fetched category data.
-      // `forceRefresh: true` ensures quotes are refetched if changing category
+      this.currentPage = 0; // Reset paginator to first page
+      this.cdr.markForCheck();
       this.loadPage(0, true);
     }, error => {
       console.error('Error fetching stock list:', error);
       this.loadingStocks.set(false);
       this.hasLoadedOnce = true; // Mark as loaded even if there was an error
-      this.allStocks = [];
-      this.totalRecords = 0;
-      this.pagedStocks = [];
+      this.allStocks = [] as Stock[];
       this.cdr.markForCheck();
     });
   }
@@ -624,40 +647,6 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
   loadPage(pageIndex: number, forceRefresh: boolean = false) {
     console.log('loadPage called with pageIndex:', pageIndex, 'forceRefresh:', forceRefresh);
     this.pageLoad$.next({ pageIndex, forceRefresh });
-  }
-
-  onLazyLoad(event: any) {
-    console.log('onLazyLoad from p-table:', event);
-    this.rows = event.rows;
-    const pageIndex = event.first / event.rows;
-    // When PrimeNG triggers lazy load, we don't force a cache refresh
-    this.loadPage(pageIndex, false);
-  }
-
-  async toggleNasdaqOnly() {
-    this.nasdaqOnly.set(!this.nasdaqOnly());
-    // Ensure S&P 500 symbols are loaded if needed for filtering
-    if (this.activeCategory() === 'NASDAQ' && this.nasdaqOnly() && this.sp500Symbols.size === 0) {
-      await this.http.get<any[]>('assets/constituents.json').pipe(
-        map(list => {
-          this.sp500Symbols = new Set(list.map(s => s.Symbol));
-        })
-      ).toPromise(); // Convert to Promise to await completion
-    }
-    this.fetchAndDisplayStocks(); // Re-fetch/filter based on new toggle state
-  }
-
-  async toggleNyseOnly() {
-    this.nyseOnly.set(!this.nyseOnly());
-    // Ensure S&P 500 symbols are loaded if needed for filtering
-    if (this.activeCategory() === 'NYSE' && this.nyseOnly() && this.sp500Symbols.size === 0) {
-      await this.http.get<any[]>('assets/constituents.json').pipe(
-        map(list => {
-          this.sp500Symbols = new Set(list.map(s => s.Symbol));
-        })
-      ).toPromise(); // Convert to Promise to await completion
-    }
-    this.fetchAndDisplayStocks(); // Re-fetch/filter based on new toggle state
   }
 
   onSearchChange() {
@@ -694,5 +683,40 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
 
   goToFavorites(market: string) {
     this.router.navigate(['/favorites'], { queryParams: { market } });
+  }
+
+  toggleNasdaqOnly() {
+    this.nasdaqOnly.set(!this.nasdaqOnly());
+    this.fetchAndDisplayStocks();
+  }
+
+  toggleNyseOnly() {
+    this.nyseOnly.set(!this.nyseOnly());
+    this.fetchAndDisplayStocks();
+  }
+
+  // --- Pagination Range Helper ---
+  get paginationRange(): (number | string)[] {
+    const total = this.totalPages;
+    const current = this.currentPage;
+    const delta = 2; // how many pages to show around current
+    const range: (number | string)[] = [];
+    const left = Math.max(1, current + 1 - delta);
+    const right = Math.min(total, current + 1 + delta);
+
+    let l: number | undefined;
+    for (let i = 1; i <= total; i++) {
+      if (i === 1 || i === total || (i >= left && i <= right)) {
+        range.push(i);
+      } else if (l !== undefined && i - l > 1) {
+        range.push('...');
+      }
+      l = i;
+    }
+    return range;
+  }
+
+  isNumber(x: any): x is number {
+    return typeof x === 'number';
   }
 }
