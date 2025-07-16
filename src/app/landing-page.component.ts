@@ -1,8 +1,12 @@
 import { Component, ChangeDetectionStrategy, signal, inject, OnInit } from '@angular/core';
 import { NgClass, NgStyle } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { siGoogle } from 'simple-icons/icons';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { Router } from '@angular/router';
+import { FinnhubService } from './services/finnhub.service';
+import { HttpClient } from '@angular/common/http';
+import { forkJoin } from 'rxjs';
 
 interface Stock {
   symbol: string;
@@ -10,13 +14,14 @@ interface Stock {
   price: string;
   change: string;
   color: string;
+  changeUp?: boolean; // true if price went up, false if down, undefined if unchanged
 }
 
 
 @Component({
   selector: 'app-landing-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, NgStyle],
+  imports: [CommonModule, NgClass, NgStyle],
   template: `
     <main class="flex flex-col min-h-screen items-center justify-center px-4 py-8 bg-[#181A20]" tabindex="-1" aria-label="Landing page main content">
       <div class="w-full max-w-7xl flex-1 flex flex-col lg:flex-row gap-12 items-center justify-between">
@@ -35,7 +40,10 @@ interface Stock {
               <span class="text-lg font-semibold text-white">Popular</span>
               <a (click)="handleViewAllStocks()" class="text-sm text-gray-400 hover:underline cursor-pointer">View All Stocks &gt;</a>
             </div>
-            <ul class="divide-y divide-gray-700">
+            <div *ngIf="loadingStocks()" class="flex justify-center items-center py-4">
+              <div class="w-8 h-8 border-4 border-yellow-400 border-t-transparent rounded-full animate-spin"></div>
+            </div>
+            <ul class="divide-y divide-gray-700" *ngIf="!loadingStocks()">
               @for (stock of stocks; track stock.symbol) {
                 <li class="flex items-center justify-between py-2">
                   <div class="flex items-center gap-2">
@@ -45,7 +53,7 @@ interface Stock {
                   </div>
                   <div class="flex items-center gap-4">
                     <span class="text-white">{{stock.price}}</span>
-                    <span class="font-semibold" [ngClass]="stock.change.startsWith('-') ? 'text-red-400' : 'text-green-400'">{{stock.change}}</span>
+                    <span class="font-semibold" [ngClass]="stock.changeUp === true ? 'text-green-400' : stock.changeUp === false ? 'text-red-400' : 'text-gray-400'">{{stock.change}}</span>
                   </div>
                 </li>
               }
@@ -90,13 +98,8 @@ export class LandingPageComponent implements OnInit {
 signUp() {
     this.router.navigate(['/signup']);
 }
-  stocks: Stock[] = [
-    { symbol: 'BTC', name: 'Bitcoin', price: '$106,994.43', change: '-0.21%', color: '#F7931A' },
-    { symbol: 'ETH', name: 'Ethereum', price: '$2,444.04', change: '-0.08%', color: '#627EEA' },
-    { symbol: 'BNB', name: 'BNB', price: '$644.79', change: '-0.14%', color: '#F3BA2F' },
-    { symbol: 'XRP', name: 'XRP', price: '$2.09', change: '-3.89%', color: '#23292F' },
-    { symbol: 'SOL', name: 'Solana', price: '$141.98', change: '-1.11%', color: '#00FFA3' },
-  ];
+  stocks: Stock[] = [];
+  loadingStocks = signal(false);
 
   faqs = [
     {
@@ -136,7 +139,7 @@ signUp() {
   }
   public googleIcon: SafeHtml;
 
-  constructor(private sanitizer: DomSanitizer, private router: Router) {
+  constructor(private sanitizer: DomSanitizer, private router: Router, private finnhub: FinnhubService, private http: HttpClient) {
     this.googleIcon = this.sanitizer.bypassSecurityTrustHtml(siGoogle.svg);
   }
 
@@ -144,8 +147,60 @@ signUp() {
     const user = localStorage.getItem('user');
     if (user) {
       this.router.navigate(['/overview']);
+      return;
     }
     // If not logged in, stay on landing page
+    this.fetchTopStocks();
+  }
+
+  fetchTopStocks() {
+    this.loadingStocks.set(true);
+    // Top 5 US stocks by market cap (can be changed as needed)
+    const topSymbols = ['AAPL', 'MSFT', 'GOOGL', 'AMZN', 'TSLA'];
+    const symbolToName: Record<string, string> = {
+      'AAPL': 'Apple',
+      'MSFT': 'Microsoft',
+      'GOOGL': 'Alphabet',
+      'AMZN': 'Amazon',
+      'TSLA': 'Tesla',
+    };
+    const symbolToColor: Record<string, string> = {
+      'AAPL': '#A2AAAD',
+      'MSFT': '#737373',
+      'GOOGL': '#4285F4',
+      'AMZN': '#FF9900',
+      'TSLA': '#CC0000',
+    };
+    forkJoin(topSymbols.map(symbol => this.finnhub.getQuote(symbol))).subscribe({
+      next: (quotes) => {
+        this.stocks = topSymbols.map((symbol, i) => {
+          const quote = quotes[i];
+          const price = quote.c;
+          const change = quote.dp; // percent change
+          const rawChange = quote.d; // absolute change
+          let color = '#888888';
+          if (change > 0) color = '#22c55e'; // green
+          else if (change < 0) color = '#ef4444'; // red
+          // else keep gray
+          let changeUp: boolean | undefined = undefined;
+          if (rawChange > 0) changeUp = true;
+          else if (rawChange < 0) changeUp = false;
+          return {
+            symbol,
+            name: symbolToName[symbol] || symbol,
+            price: price ? `$${price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '-',
+            change: (change > 0 ? '+' : '') + (change ? change.toFixed(2) : '0.00') + '%',
+            color: color,
+            changeUp: changeUp,
+          };
+        });
+        this.loadingStocks.set(false);
+      },
+      error: (err) => {
+        this.stocks = [];
+        this.loadingStocks.set(false);
+      }
+    });
   }
 
   handleViewAllStocks() {

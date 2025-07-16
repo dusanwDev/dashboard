@@ -40,6 +40,8 @@ interface Stock {
   subIndustry: string;
   price: number; // Price should be a number for sorting/calculations
   marketCap: string; // Keep as string if it's formatted text
+  change?: string; // percent change as string, e.g. '+1.23%'
+  changeUp?: boolean; // true if price went up, false if down, undefined if unchanged
 }
 
 @Component({
@@ -68,7 +70,7 @@ interface Stock {
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
           <div class="bg-[#181A20] rounded-2xl border border-[#393B41] shadow p-5 flex flex-col gap-1 min-w-[440px] max-w-[440px] min-h-[76px] mx-auto">
             <div class="flex justify-between items-center mb-1 w-full">
-              <span class="font-semibold text-white text-lg">S&amp;P 500</span>
+              <span class="font-semibold text-white text-lg">Favorite S&amp;P 500 stocks</span>
               <a (click)="goToFavorites('S&P 500')" class="text-sm text-white font-semibold hover:underline cursor-pointer">More &gt;</a>
             </div>
             <div *ngFor="let t of hotTokens" class="flex justify-between items-center py-1 w-full">
@@ -78,7 +80,7 @@ interface Stock {
           </div>
           <div class="bg-[#181A20] rounded-2xl border border-[#393B41] p-4 flex flex-col gap-1 min-w-[440px] max-w-[440px] min-h-[76px] mx-auto">
             <div class="flex justify-between items-center mb-1 w-full">
-              <span class="font-semibold text-white">NASDAQ</span>
+              <span class="font-semibold text-white">Favorite NASDAQ stocks</span>
               <a (click)="goToFavorites('NASDAQ')" class="text-sm text-white font-semibold hover:underline cursor-pointer">More &gt;</a>
             </div>
             <div *ngFor="let t of newTokens" class="flex justify-between items-center py-1 w-full">
@@ -88,7 +90,7 @@ interface Stock {
           </div>
           <div class="bg-[#181A20] p-4 flex flex-col gap-1 rounded-2xl border border-[#393B41] min-w-[440px] max-w-[440px] min-h-[76px] mx-auto">
             <div class="flex justify-between items-center mb-1 w-full">
-              <span class="font-semibold text-white">NYSE</span>
+              <span class="font-semibold text-white">Favorite NYSE stocks</span>
               <a (click)="goToFavorites('NYSE')" class="text-sm text-white font-semibold hover:underline cursor-pointer">More &gt;</a>
             </div>
             <div *ngFor="let t of gainers" class="flex justify-between items-center py-1 w-full">
@@ -129,12 +131,13 @@ interface Stock {
           <table class="min-w-full divide-y divide-gray-700">
             <thead>
               <tr>
-                <th class="text-left">Symbol</th>
-                <th class="text-left">Description</th>
-                <th class="text-left">Sector</th>
-                <th class="text-left">Sub-Industry</th>
-                <th class="text-left">Price</th>
-                <th class="text-left"></th>
+                <th class="text-left" style="color: #848E9C;">Symbol</th>
+                <th class="text-left" style="color: #848E9C;">Description</th>
+                <th class="text-left" style="color: #848E9C;">Sector</th>
+                <th class="text-left" style="color: #848E9C;">Sub-Industry</th>
+                <th class="text-left" style="color: #848E9C;">Price</th>
+                <th class="text-left" style="color: #848E9C;">Change</th>
+                <th class="text-left" style="color: #848E9C;"></th>
               </tr>
             </thead>
             <tbody>
@@ -145,6 +148,9 @@ interface Stock {
                 <td class="text-white border-none">{{stock.subIndustry}}</td>
                 <td class="text-white border-none">{{ "$" + (stock.price | number:'1.2-2') }}</td>
                 <td class="text-white border-none">
+                  <span class="font-semibold" [ngClass]="stock.changeUp === true ? 'text-green-400' : stock.changeUp === false ? 'text-red-400' : 'text-gray-400'">{{stock.change}}</span>
+                </td>
+                <td class="text-white border-none">
                   <button class="flex items-center gap-1 text-yellow-400 hover:text-yellow-300 focus:outline-none" (click)="addToFavorites(stock)">
                     <i class="pi pi-star text-lg"></i>
                     <span class="text-xs">Add to Favorites</span>
@@ -154,9 +160,9 @@ interface Stock {
               <tr *ngIf="pagedStocks.length === 0"><td colspan="6" class="text-center text-gray-400 py-4">No stocks found.</td></tr>
             </tbody>
           </table>
-          <div class="flex justify-end mt-8 gap-1">
-            <button (click)="goToPage(0)" [disabled]="currentPage === 0" class="px-2 py-1 rounded text-white" aria-label="First page">&lt;&lt;</button>
-            <button (click)="goToPage(currentPage - 1)" [disabled]="currentPage === 0" class="px-2 py-1 rounded text-white" aria-label="Previous page">&lt;</button>
+          <div class="flex justify-end mt-8 gap-0.5" style="font-size: 14px;">
+            <button (click)="goToPage(0)" [disabled]="currentPage === 0" class="px-1.5 py-1 rounded text-white" aria-label="First page">&lt;&lt;</button>
+            <button (click)="goToPage(currentPage - 1)" [disabled]="currentPage === 0" class="px-1.5 py-1 rounded text-white" aria-label="Previous page">&lt;</button>
             <ng-container *ngFor="let page of paginationRange">
               <button
                 *ngIf="isNumber(page); else ellipsis"
@@ -165,7 +171,7 @@ interface Stock {
                   'bg-gray-700 text-yellow-400': currentPage === (+page - 1),
                   'bg-transparent text-white hover:bg-gray-800': currentPage !== (+page - 1)
                 }"
-                class="px-3 py-1 rounded transition"
+                class="px-2 py-1 rounded transition mx-0.5"
               >
                 {{ page }}
               </button>
@@ -173,8 +179,8 @@ interface Stock {
                 <span class="px-2 py-1 text-gray-400 select-none">...</span>
               </ng-template>
             </ng-container>
-            <button (click)="goToPage(currentPage + 1)" [disabled]="currentPage + 1 >= totalPages" class="px-2 py-1 rounded text-white" aria-label="Next page">&gt;</button>
-            <button (click)="goToPage(totalPages - 1)" [disabled]="currentPage + 1 >= totalPages" class="px-2 py-1 rounded text-white" aria-label="Last page">&gt;&gt;</button>
+            <button (click)="goToPage(currentPage + 1)" [disabled]="currentPage + 1 >= totalPages" class="px-1.5 py-1 rounded text-white" aria-label="Next page">&gt;</button>
+            <button (click)="goToPage(totalPages - 1)" [disabled]="currentPage + 1 >= totalPages" class="px-1.5 py-1 rounded text-white" aria-label="Last page">&gt;&gt;</button>
           </div>
         </ng-container>
 
@@ -233,20 +239,7 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
   hotTokens: { symbol: string; price: string; change: string; icon: string }[] = [];
   newTokens: { symbol: string; price: string; change: string; icon: string }[] = [];
   gainers: { symbol: string; price: string; change: string; icon: string }[] = [];
-  topVolume = [
-    { symbol: 'BTC', price: '$106.88K', change: '-0.31%', icon: 'pi pi-bitcoin' },
-    { symbol: 'ETH', price: '$2.44K', change: '-0.17%', icon: 'pi pi-ethereum' },
-    { symbol: 'SOL', price: '$141.91', change: '-1.10%', icon: 'pi pi-ethereum' },
-  ];
 
-  tokens: Token[] = [
-    { symbol: 'BTC', name: 'Bitcoin', price: '$106,884.30', change: '-0.31%', volume: '$42.38B', marketCap: '$2.13T', icon: 'pi pi-bitcoin' },
-    { symbol: 'ETH', name: 'Ethereum', price: '$2,441.46', change: '-0.26%', volume: '$15.38B', marketCap: '$296.24B', icon: 'pi pi-ethereum' },
-    { symbol: 'USDT', name: 'TetherUS', price: '$1.00', change: '-0.04%', volume: '$60.65B', marketCap: '$157.53B', icon: 'pi pi-dollar' },
-    { symbol: 'XRP', name: 'XRP', price: '$2.09', change: '-3.48%', volume: '$3.31B', marketCap: '$123.87B', icon: 'pi pi-dollar' },
-    { symbol: 'BNB', name: 'BNB', price: '$645.02', change: '+0.21%', volume: '$1.40B', marketCap: '$91.13B', icon: 'pi phi-bitcoin' },
-    { symbol: 'SOL', name: 'Solana', price: '$141.83', change: '-1.14%', volume: '$3.47B', marketCap: '$76.27B', icon: 'pi pi-ethereum' },
-  ];
 
   // Remove PrimeNG table and lazy loading logic
   currentPage: number = 0;
@@ -265,8 +258,9 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
 
   goToPage(page: number) {
     if (page < 0 || page >= this.totalPages) return;
-    this.currentPage = page;
+    this.loadingStocks.set(true); // Show loader immediately
     this.loadPage(page, true); // Fetch prices for the new page
+    // Do not update currentPage here
     this.cdr.markForCheck();
   }
 
@@ -444,19 +438,29 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
                 sector: stock.sector,
                 subIndustry: stock.subIndustry,
                 price: this.quoteCache.get(stock.symbol) || 0,
-                marketCap: '' // Placeholder
+                marketCap: '', // Placeholder
+                change: '', // Placeholder
+                changeUp: undefined // Placeholder
               });
             } else {
               return this.finnhub.getQuote(stock.symbol).pipe(
                 map(quote => {
                   this.quoteCache.set(stock.symbol, quote.c || 0);
+                  let change = quote.dp;
+                  let rawChange = quote.d;
+                  let changeStr = (change > 0 ? '+' : '') + (change ? change.toFixed(2) : '0.00') + '%';
+                  let changeUp: boolean | undefined = undefined;
+                  if (rawChange > 0) changeUp = true;
+                  else if (rawChange < 0) changeUp = false;
                   return {
                     symbol: stock.symbol,
                     description: stock.description,
                     sector: stock.sector,
                     subIndustry: stock.subIndustry,
                     price: quote.c || 0,
-                    marketCap: '' // Placeholder, Finnhub quote doesn't directly provide marketCap
+                    marketCap: '', // Placeholder
+                    change: changeStr,
+                    changeUp: changeUp
                   };
                 }),
                 // Add error handling for individual quote requests if needed
@@ -469,31 +473,35 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
           });
 
           // Ensure forkJoin handles empty arrays to prevent hanging
-          return (quoteObservables.length > 0 ? forkJoin(quoteObservables) : of([] as Stock[])).pipe(
-            finalize(() => {
-              this.loadingStocks.set(false); // Turn off loading spinner when all quotes are fetched
-              this.cdr.markForCheck(); // Trigger change detection
-            })
-          );
+          const result$ = quoteObservables.length > 0
+            ? forkJoin(quoteObservables).pipe(map(stocksWithPrices => ({ stocksWithPrices, pageIndex })))
+            : of({ stocksWithPrices: [] as Stock[], pageIndex });
+            return result$;
         })
       )
-      .subscribe(stocksWithPrices => {
-        // Update the prices in the underlying array so the table displays them
-        const source = this.isSearching ? this.searchResults : this.allStocks;
-        stocksWithPrices.forEach(updated => {
-          const idx = source.findIndex(s => s.symbol === updated.symbol);
-          if (idx !== -1) {
-            source[idx].price = updated.price;
-          }
-        });
-        this.hasLoadedOnce = true;
-        this.cdr.markForCheck();
-      }, error => {
-        console.error('Error in pageLoad$ subscription:', error);
-        this.loadingStocks.set(false);
-        this.hasLoadedOnce = true; // Mark as loaded even if there was an error
-        // this.pagedStocks = []; // Removed
-        this.cdr.markForCheck();
+      .subscribe({
+        next: ({ stocksWithPrices, pageIndex }: { stocksWithPrices: Stock[]; pageIndex: number }) => {
+          // Update the prices in the underlying array so the table displays them
+          const source = this.isSearching ? this.searchResults : this.allStocks;
+          (stocksWithPrices as Stock[]).forEach((updated: Stock) => {
+            const idx = source.findIndex(s => s.symbol === updated.symbol);
+            if (idx !== -1) {
+              source[idx].price = updated.price;
+              // Set change and changeUp if available
+              if (typeof updated.change !== 'undefined') source[idx].change = updated.change;
+              if (typeof updated.changeUp !== 'undefined') source[idx].changeUp = updated.changeUp;
+            }
+          });
+          this.currentPage = pageIndex; // Update currentPage only after prices are fetched
+          this.hasLoadedOnce = true;
+          this.loadingStocks.set(false);
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          this.loadingStocks.set(false);
+          this.hasLoadedOnce = true;
+          this.cdr.markForCheck();
+        }
       });
 
     // Initialize search input subject
