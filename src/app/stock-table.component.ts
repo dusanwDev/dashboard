@@ -1,97 +1,89 @@
 import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
-import { NgClass, NgFor, NgIf } from '@angular/common';
-import { TableModule } from 'primeng/table';
-import { FormsModule } from '@angular/forms';
+import { NgClass, NgFor, NgIf, CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-stock-table',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, NgFor, NgIf, TableModule, FormsModule],
+  imports: [CommonModule, NgClass, NgFor, NgIf],
   template: `
-    <!-- Category Tabs -->
-    <div class="flex gap-6 text-lg font-medium mb-4">
-      <button *ngFor="let cat of markets" (click)="onMarketChange(cat)" [ngClass]="currentMarket === cat ? 'text-yellow-400 border-b-2 border-yellow-400' : 'text-gray-400'" class="pb-2 focus:outline-none">{{cat}}</button>
-    </div>
-    <!-- Search Input -->
-    <div class="flex items-center mb-6" style="width:235px;">
-      <input
-        type="text"
-        [ngModel]="searchTerm"
-        (ngModelChange)="onSearch($event)"
-        placeholder="Search Stock Name"
-        style="padding: 0px; padding-left: 10px;"
-        class="pl-10 pr-4 h-10 w-[235px] rounded-lg bg-[#23262F] text-gray-300 border border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 placeholder-gray-400 text-base"
-      />
-    </div>
-    <!-- Loading Spinner -->
     <div *ngIf="loading" class="flex justify-center items-center py-12">
       <div class="w-12 h-12 border-4 border-yellow-400 border-t-transparent rounded-full animate-spin"></div>
     </div>
-    <p-table
-      [value]="pagedStocks"
-      [paginator]="true"
-      [rows]="10"
-      [totalRecords]="totalRecords"
-      [rowsPerPageOptions]="[10]"
-      [lazy]="true"
-      (onLazyLoad)="onLazyLoad($event)"
-      class="p-datatable-sm bg-[#181A20] rounded-xl"
-      styleClass="w-full border-separate border-spacing-0"
-    >
-      <ng-template pTemplate="header">
-        <tr>
-          <th>Symbol</th>
-          <th>Description</th>
-          <th>Sector</th>
-          <th>Sub-Industry</th>
-          <th>Price</th>
-          <th></th>
-        </tr>
-      </ng-template>
-      <ng-template pTemplate="body" let-stock>
-        <tr>
-          <td class="text-white border-none">{{stock.symbol}}</td>
-          <td class="text-white border-none">{{stock.description}}</td>
-          <td class="text-white border-none">{{stock.sector}}</td>
-          <td class="text-white border-none">{{stock.subIndustry}}</td>
-          <td class="text-white border-none">{{ "$" + stock.price }}</td>
-          <td class="text-white border-none">
-            <button class="flex items-center gap-1 text-yellow-400 hover:text-yellow-300 focus:outline-none" (click)="action.emit(stock)">
-              <i class="pi pi-star text-lg"></i>
-              <span class="text-xs">{{actionLabel}}</span>
-            </button>
-          </td>
-        </tr>
-      </ng-template>
-    </p-table>
-    <div *ngIf="!loading && pagedStocks.length === 0 && hasLoadedOnce" class="text-center text-gray-400 py-12">
-      No stocks found.
-    </div>
+    <ng-container *ngIf="!loading && (pagedStocks.length > 0 || hasLoadedOnce)">
+      <table class="min-w-full divide-y divide-gray-700">
+        <thead>
+          <tr>
+            <th class="text-left" style="color: #848E9C;">Symbol</th>
+            <th class="text-left" style="color: #848E9C;">Description</th>
+            <th class="text-left" style="color: #848E9C;">Sector</th>
+            <th class="text-left" style="color: #848E9C;">Sub-Industry</th>
+            <th class="text-left" style="color: #848E9C;">Price</th>
+            <th class="text-left" style="color: #848E9C;">Change</th>
+            <th class="text-left" style="color: #848E9C;"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let stock of pagedStocks">
+            <td class="text-white border-none">{{stock.symbol}}</td>
+            <td class="text-white border-none">{{stock.description}}</td>
+            <td class="text-white border-none">{{stock.sector}}</td>
+            <td class="text-white border-none">{{stock.subIndustry}}</td>
+            <td class="text-white border-none">{{ "$" + (stock.price | number:'1.2-2') }}</td>
+            <td class="text-white border-none">
+              <span class="font-semibold" [ngClass]="stock.changeUp === true ? 'text-green-400' : stock.changeUp === false ? 'text-red-400' : 'text-gray-400'">{{stock.change}}</span>
+            </td>
+            <td class="text-white border-none">
+              <button class="flex items-center gap-1 text-yellow-400 hover:text-yellow-300 focus:outline-none" (click)="action.emit(stock)">
+                <i class="pi pi-star text-lg"></i>
+                <span class="text-xs">{{actionLabel}}</span>
+              </button>
+            </td>
+          </tr>
+          <tr *ngIf="pagedStocks.length === 0"><td colspan="7" class="text-center text-gray-400 py-4">No stocks found.</td></tr>
+        </tbody>
+      </table>
+      <div class="flex justify-end mt-8 gap-0.5" style="font-size: 14px;">
+        <button (click)="goToPage(0)" [disabled]="currentPage === 0" class="px-1.5 py-1 rounded text-white" aria-label="First page">&lt;&lt;</button>
+        <button (click)="goToPage(currentPage - 1)" [disabled]="currentPage === 0" class="px-1.5 py-1 rounded text-white" aria-label="Previous page">&lt;</button>
+        <ng-container *ngFor="let page of paginationRange">
+          <button
+            *ngIf="isNumber(page); else ellipsis"
+            (click)="goToPage(+page - 1)"
+            [ngClass]="{
+              'bg-gray-700 text-yellow-400': currentPage === (+page - 1),
+              'bg-transparent text-white hover:bg-gray-800': currentPage !== (+page - 1)
+            }"
+            class="px-2 py-1 rounded transition mx-0.5"
+          >
+            {{ page }}
+          </button>
+          <ng-template #ellipsis>
+            <span class="px-2 py-1 text-gray-400 select-none">...</span>
+          </ng-template>
+        </ng-container>
+        <button (click)="goToPage(currentPage + 1)" [disabled]="currentPage + 1 >= totalPages" class="px-1.5 py-1 rounded text-white" aria-label="Next page">&gt;</button>
+        <button (click)="goToPage(totalPages - 1)" [disabled]="currentPage + 1 >= totalPages" class="px-1.5 py-1 rounded text-white" aria-label="Last page">&gt;&gt;</button>
+      </div>
+    </ng-container>
   `,
   styles: [``]
 })
 export class StockTableComponent {
   @Input() pagedStocks: any[] = [];
-  @Input() totalRecords = 0;
   @Input() loading = false;
   @Input() hasLoadedOnce = false;
-  @Input() markets: string[] = [];
-  @Input() currentMarket = '';
-  @Input() searchTerm = '';
   @Input() actionLabel = 'Add to Favorites';
+  @Input() currentPage = 0;
+  @Input() totalPages = 1;
+  @Input() paginationRange: (number | string)[] = [];
   @Output() action = new EventEmitter<any>();
-  @Output() marketChange = new EventEmitter<string>();
-  @Output() search = new EventEmitter<string>();
-  @Output() lazyLoad = new EventEmitter<any>();
+  @Output() pageChange = new EventEmitter<number>();
 
-  onMarketChange(cat: string) {
-    this.marketChange.emit(cat);
+  goToPage(page: number) {
+    this.pageChange.emit(page);
   }
-  onSearch(term: string) {
-    this.search.emit(term);
-  }
-  onLazyLoad(event: any) {
-    this.lazyLoad.emit(event);
+  isNumber(x: any): x is number {
+    return typeof x === 'number';
   }
 } 

@@ -128,60 +128,17 @@ interface Stock {
         </div>
 
         <ng-container *ngIf="!loadingStocks() && (!isSearching || pagedStocks.length > 0)">
-          <table class="min-w-full divide-y divide-gray-700">
-            <thead>
-              <tr>
-                <th class="text-left" style="color: #848E9C;">Symbol</th>
-                <th class="text-left" style="color: #848E9C;">Description</th>
-                <th class="text-left" style="color: #848E9C;">Sector</th>
-                <th class="text-left" style="color: #848E9C;">Sub-Industry</th>
-                <th class="text-left" style="color: #848E9C;">Price</th>
-                <th class="text-left" style="color: #848E9C;">Change</th>
-                <th class="text-left" style="color: #848E9C;"></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let stock of pagedStocks">
-                <td class="text-white border-none">{{stock.symbol}}</td>
-                <td class="text-white border-none">{{stock.description}}</td>
-                <td class="text-white border-none">{{stock.sector}}</td>
-                <td class="text-white border-none">{{stock.subIndustry}}</td>
-                <td class="text-white border-none">{{ "$" + (stock.price | number:'1.2-2') }}</td>
-                <td class="text-white border-none">
-                  <span class="font-semibold" [ngClass]="stock.changeUp === true ? 'text-green-400' : stock.changeUp === false ? 'text-red-400' : 'text-gray-400'">{{stock.change}}</span>
-                </td>
-                <td class="text-white border-none">
-                  <button class="flex items-center gap-1 text-yellow-400 hover:text-yellow-300 focus:outline-none" (click)="addToFavorites(stock)">
-                    <i class="pi pi-star text-lg"></i>
-                    <span class="text-xs">Add to Favorites</span>
-                  </button>
-                </td>
-              </tr>
-              <tr *ngIf="pagedStocks.length === 0"><td colspan="6" class="text-center text-gray-400 py-4">No stocks found.</td></tr>
-            </tbody>
-          </table>
-          <div class="flex justify-end mt-8 gap-0.5" style="font-size: 14px;">
-            <button (click)="goToPage(0)" [disabled]="currentPage === 0" class="px-1.5 py-1 rounded text-white" aria-label="First page">&lt;&lt;</button>
-            <button (click)="goToPage(currentPage - 1)" [disabled]="currentPage === 0" class="px-1.5 py-1 rounded text-white" aria-label="Previous page">&lt;</button>
-            <ng-container *ngFor="let page of paginationRange">
-              <button
-                *ngIf="isNumber(page); else ellipsis"
-                (click)="goToPage(+page - 1)"
-                [ngClass]="{
-                  'bg-gray-700 text-yellow-400': currentPage === (+page - 1),
-                  'bg-transparent text-white hover:bg-gray-800': currentPage !== (+page - 1)
-                }"
-                class="px-2 py-1 rounded transition mx-0.5"
-              >
-                {{ page }}
-              </button>
-              <ng-template #ellipsis>
-                <span class="px-2 py-1 text-gray-400 select-none">...</span>
-              </ng-template>
-            </ng-container>
-            <button (click)="goToPage(currentPage + 1)" [disabled]="currentPage + 1 >= totalPages" class="px-1.5 py-1 rounded text-white" aria-label="Next page">&gt;</button>
-            <button (click)="goToPage(totalPages - 1)" [disabled]="currentPage + 1 >= totalPages" class="px-1.5 py-1 rounded text-white" aria-label="Last page">&gt;&gt;</button>
-          </div>
+          <app-stock-table
+            [pagedStocks]="pagedStocks"
+            [loading]="loadingStocks()"
+            [hasLoadedOnce]="hasLoadedOnce"
+            [actionLabel]="'Add to Favorites'"
+            [currentPage]="currentPage"
+            [totalPages]="totalPages"
+            [paginationRange]="paginationRange"
+            (action)="addToFavorites($event)"
+            (pageChange)="goToPage($event)"
+          ></app-stock-table>
         </ng-container>
 
         <div *ngIf="!loadingStocks() && isSearching && pagedStocks.length === 0" class="flex flex-col items-center justify-center py-12 text-gray-400">
@@ -195,19 +152,29 @@ interface Stock {
         </div>
       </ng-container>
       <ng-container *ngIf="activeTab() === 1">
+        <div class="flex gap-6 text-lg font-medium mb-4">
+          <button *ngFor="let cat of categories" (click)="selectFavoritesCategory(cat)" [ngClass]="activeCategory() === cat ? 'text-yellow-400 border-b-2 border-yellow-400' : 'text-gray-400'" class="pb-2 focus:outline-none">{{cat}}</button>
+        </div>
+        <div class="flex items-center mb-6" style="width:235px;">
+          <input
+            type="text"
+            [ngModel]="favoritesSearchTerm()"
+            (ngModelChange)="onFavoritesSearchChange($event)"
+            placeholder="Search Stock Name"
+            style="padding: 0px; padding-left: 10px;"
+            class="pl-10 pr-4 h-10 w-[235px] rounded-lg bg-[#23262F] text-gray-300 border border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 placeholder-gray-400 text-base"
+          />
+        </div>
         <app-stock-table
           [pagedStocks]="pagedFavorites"
-          [totalRecords]="favoritesTotalRecords"
           [loading]="favoritesLoading()"
           [hasLoadedOnce]="favoritesHasLoadedOnce"
-          [markets]="categories"
-          [currentMarket]="activeCategory()"
-          [searchTerm]="favoritesSearchTerm()"
-          actionLabel="Remove from Favorites"
+          [actionLabel]="'Remove from Favorites'"
+          [currentPage]="currentPage"
+          [totalPages]="totalPages"
+          [paginationRange]="paginationRange"
           (action)="removeFromFavorites($event)"
-          (marketChange)="selectFavoritesCategory($event)"
-          (search)="onFavoritesSearchChange($event)"
-          (lazyLoad)="onFavoritesLazyLoad($event)"
+          (pageChange)="goToPage($event)"
         ></app-stock-table>
       </ng-container>
       <ng-container *ngIf="activeTab() === 2">
@@ -305,7 +272,7 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
       sector: s.sector || '',
       subIndustry: s.subIndustry || '',
       price: typeof s.price === 'number' ? s.price : 0,
-      marketCap: typeof s.marketCap === 'string' ? s.marketCap : ''
+      marketCap: typeof s.marketCap === 'string' && s.marketCap ? s.marketCap : (s.market || '')
     }));
   }
 
@@ -343,6 +310,9 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
     const filtered = allFavs.filter(f => (f.marketCap || '').toUpperCase() === this.activeCategory().toUpperCase()); // Assuming marketCap stores the market
     this.favoritesTotalRecords = filtered.length;
     this.pagedFavorites = filtered.slice(0, this.rowsPerPage); // Slice based on rowsPerPage
+    // Removed fetching of latest quote and setting change/changeUp for pagedFavorites
+    // Restore previous logic: just set pagedFavorites as a slice
+    // No API calls or updates to change/changeUp here
   }
 
   groupFavoritesForSummary() {
