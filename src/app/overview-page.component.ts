@@ -7,12 +7,13 @@ import {
   ViewChild,
   ChangeDetectorRef,
   AfterViewInit,
+  OnDestroy,
 } from '@angular/core';
 import { CommonModule, NgClass, NgFor, NgIf } from '@angular/common'; // Import CommonModule
 import { TableModule } from 'primeng/table';
 import { FinnhubService } from './services/finnhub.service';
 import { forkJoin, of, Subject } from 'rxjs';
-import { map, debounceTime, switchMap, finalize } from 'rxjs/operators';
+import { map, debounceTime, switchMap, finalize, catchError } from 'rxjs/operators';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Router, ActivatedRoute } from '@angular/router';
@@ -62,13 +63,19 @@ interface Stock {
     ])
   ],
   template: `
-    <main class="min-h-screen bg-[#181A20] px-4 py-8">
+    <div *ngIf="showBanner()" class=" bg-red-600 text-white p-4 text-center z-50 shadow-lg">
+      <div class="flex items-center justify-center gap-2">
+        <i class="pi pi-exclamation-triangle"></i>
+        <span>{{ bannerMessage() }} Try again in {{ bannerCountdown() }} seconds.</span>
+      </div>
+    </div>
+    <main class="min-h-screen bg-[#181A20] px-4 py-8" [class.pt-20]="showBanner()">
       <div class="flex gap-8 text-2xl font-bold mb-8">
         <button *ngFor="let tab of tabs; let i = index" (click)="navigateToTab(tab)" [ngClass]="activeTab() === i ? 'text-yellow-400 border-b-2 border-yellow-400' : 'text-gray-400'" class="focus:outline-none pb-2">{{tab.title}}</button>
       </div>
       <ng-container *ngIf="activeTab() === 0">
-        <div *ngIf="sp500Favorites.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-          <div class="bg-[#181A20] rounded-2xl border border-[#393B41] shadow p-5 flex flex-col gap-1 min-w-[440px] max-w-[440px] min-h-[76px] mx-auto">
+        <div  class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+          <div *ngIf="sp500Favorites.length > 0" class="bg-[#181A20] rounded-2xl border border-[#393B41] shadow p-5 flex flex-col gap-1 min-w-[440px] max-w-[440px] min-h-[76px] mx-auto">
             <div class="flex justify-between items-center mb-1 w-full">
               <span class="font-semibold text-white text-lg">Favorite S&amp;P 500 stocks</span>
               <a (click)="goToFavorites('S&P 500')" class="text-sm text-white font-semibold hover:underline cursor-pointer">More &gt;</a>
@@ -181,14 +188,14 @@ interface Stock {
       <ng-container *ngIf="activeTab() === 2">
         <div class="bg-[#23262F] rounded-xl p-8 text-white text-center text-2xl">AI Analysis coming soon...</div>
       </ng-container>
-      <div *ngIf="showSnackbar" @fadeInOut class="fixed top-6 right-6 bg-green-500 text-white px-6 py-3 rounded shadow-lg transition-opacity duration-300 z-50">
-        {{ snackbarMessage }}
+        <div *ngIf="showSnackbar" @fadeInOut [ngClass]="snackbarType === 'error' ? 'fixed top-6 right-6 bg-red-500 text-white px-6 py-3 rounded shadow-lg transition-opacity duration-300 z-50' : 'fixed top-6 right-6 bg-green-500 text-white px-6 py-3 rounded shadow-lg transition-opacity duration-300 z-50'">
+    {{ snackbarMessage }}
       </div>
     </main>
   `,
   styles: [``]
 })
-export class OverviewPageComponent implements OnInit, AfterViewInit {
+export class OverviewPageComponent implements OnInit, AfterViewInit, OnDestroy {
   navigateToTab(tab: { title: string; route: string }) {
     this.activeTab.set(this.tabs.findIndex(t => t.route === tab.route));
     this.router.navigate([tab.route]);
@@ -261,6 +268,13 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
   hasLoadedOnce = false; // Indicates if data has been fetched at least once
   snackbarMessage = '';
   showSnackbar = false;
+  snackbarType: 'success' | 'error' = 'success';
+  
+  // Banner for API limit errors
+  showBanner = signal(false);
+  bannerMessage = signal('');
+  bannerCountdown = signal(60);
+  private bannerInterval: any;
 
   private pageLoad$ = new Subject<{ pageIndex: number, forceRefresh: boolean }>(); // Subject to trigger page loads
   private quoteCache = new Map<string, number>();
@@ -328,6 +342,13 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
             if (rawChange > 0) changeUp = true;
             else if (rawChange < 0) changeUp = false;
             return { symbol: stock.symbol, price, change: changeStr, changeUp };
+          }),
+          catchError((error) => {
+            if (error.status === 429) {
+              this.showApiLimitBanner();
+            }
+            // Return default values on error
+            return of({ symbol: stock.symbol, price: 0, change: '0.00%', changeUp: undefined });
           })
         )
       );
@@ -467,11 +488,22 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
                     changeUp: changeUp
                   };
                 }),
-                // Add error handling for individual quote requests if needed
-                // catchError(error => {
-                //   console.error(`Error fetching quote for ${stock.symbol}:`, error);
-                //   return of({ ...stock, price: 0, marketCap: '' }); // Return a default/error state
-                // })
+                catchError(error => {
+                  if (error.status === 429) {
+                    this.showApiLimitBanner();
+                  }
+                  console.error(`Error fetching quote for ${stock.symbol}:`, error);
+                  return of({
+                    symbol: stock.symbol,
+                    description: stock.description,
+                    sector: stock.sector,
+                    subIndustry: stock.subIndustry,
+                    price: 0,
+                    marketCap: '',
+                    change: '0.00%',
+                    changeUp: undefined
+                  });
+                })
               );
             }
           });
@@ -561,7 +593,10 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
             change: '', // Required by type, but not used
             icon: 'pi pi-star', // Default icon
           };
-        } catch {
+        } catch (error: any) {
+          if (error.status === 429) {
+            this.showApiLimitBanner();
+          }
           return {
             symbol: f.symbol,
             price: 'N/A',
@@ -686,6 +721,18 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
 
   async addToFavorites(stock: Stock) {
     const market = this.activeCategory();
+    
+    // Check if stock is already in favorites
+    const isAlreadyFavorite = this.allFavorites.some(fav => 
+      fav.symbol === stock.symbol && 
+      (fav.marketCap || '').toUpperCase() === market.toUpperCase()
+    );
+    
+    if (isAlreadyFavorite) {
+      this.showErrorSnackbar('Stock is already in favorites!');
+      return;
+    }
+    
     try {
       if (market === 'S&P 500') {
         await this.superbaseService.addFavorite(
@@ -703,6 +750,7 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
         );
       }
       await this.loadFavoritesForSummaryCards();
+      await this.fetchFavorites(); // Update allFavorites array for duplicate checking
       this.showSuccessSnackbar('Added to favorites!');
     } catch (error: any) {
       this.showSuccessSnackbar('Failed to add to favorites: ' + (error.message || error));
@@ -712,6 +760,7 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
 
   showSuccessSnackbar(message: string) {
     this.snackbarMessage = message;
+    this.snackbarType = 'success';
     this.showSnackbar = true;
     setTimeout(() => {
       this.showSnackbar = false;
@@ -719,6 +768,52 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
       this.cdr.markForCheck();
     }, 3000);
     this.cdr.markForCheck(); // Ensure snackbar visibility change is detected
+  }
+
+  showErrorSnackbar(message: string) {
+    this.snackbarMessage = message;
+    this.snackbarType = 'error';
+    this.showSnackbar = true;
+    setTimeout(() => {
+      this.showSnackbar = false;
+      this.snackbarMessage = '';
+      this.cdr.markForCheck();
+    }, 3000);
+    this.cdr.markForCheck(); // Ensure snackbar visibility change is detected
+  }
+
+  showApiLimitBanner() {
+    this.bannerMessage.set('API rate limit exceeded.');
+    this.bannerCountdown.set(60);
+    this.showBanner.set(true);
+    
+    // Clear any existing interval
+    if (this.bannerInterval) {
+      clearInterval(this.bannerInterval);
+    }
+    
+    // Start countdown
+    this.bannerInterval = setInterval(() => {
+      const currentCount = this.bannerCountdown();
+      if (currentCount <= 1) {
+        this.hideBanner();
+      } else {
+        this.bannerCountdown.set(currentCount - 1);
+        this.cdr.markForCheck();
+      }
+    }, 1000);
+    
+    this.cdr.markForCheck();
+  }
+
+  hideBanner() {
+    this.showBanner.set(false);
+    this.bannerMessage.set('');
+    if (this.bannerInterval) {
+      clearInterval(this.bannerInterval);
+      this.bannerInterval = null;
+    }
+    this.cdr.markForCheck();
   }
 
   goToFavorites(market: string) {
@@ -758,5 +853,12 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
 
   isNumber(x: any): x is number {
     return typeof x === 'number';
+  }
+
+  ngOnDestroy() {
+    // Clean up the banner interval
+    if (this.bannerInterval) {
+      clearInterval(this.bannerInterval);
+    }
   }
 }
