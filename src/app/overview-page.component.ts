@@ -22,6 +22,8 @@ import { SuperbaseService } from './services/superbase.service';
 import { Table } from 'primeng/table';
 import { trigger, transition, style, animate } from '@angular/animations';
 import { StockTableComponent } from './stock-table.component';
+import { ApiLimitBannerComponent } from './api-limit-banner.component';
+import { FavoritesSummaryComponent } from './favorites-summary.component';
 
 interface Token {
   symbol: string;
@@ -50,7 +52,7 @@ interface Stock {
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   // CommonModule is essential here for pipes like 'number'
-  imports: [CommonModule, NgClass, NgFor, NgIf, TableModule, FormsModule, StockTableComponent],
+  imports: [CommonModule, NgClass, NgFor, NgIf, TableModule, FormsModule, StockTableComponent, ApiLimitBannerComponent, FavoritesSummaryComponent],
   animations: [
     trigger('fadeInOut', [
       transition(':enter', [
@@ -63,49 +65,25 @@ interface Stock {
     ])
   ],
   template: `
-    <div *ngIf="showBanner()" class=" bg-red-600 text-white p-4 text-center z-50 shadow-lg">
-      <div class="flex items-center justify-center gap-2">
-        <i class="pi pi-exclamation-triangle"></i>
-        <span>{{ bannerMessage() }} Try again in {{ bannerCountdown() }} seconds.</span>
-      </div>
-    </div>
-    <main class="min-h-screen bg-[#181A20] px-4 py-8" [class.pt-20]="showBanner()">
+    <app-api-limit-banner 
+      [show]="showBanner()" 
+      [message]="bannerMessage()"
+      (onHide)="onBannerHide()">
+    </app-api-limit-banner>
+    <main class="min-h-screen bg-[#181A20] px-4 py-8" >
       <div class="flex gap-8 text-2xl font-bold mb-8">
         <button *ngFor="let tab of tabs; let i = index" (click)="navigateToTab(tab)" [ngClass]="activeTab() === i ? 'text-yellow-400 border-b-2 border-yellow-400' : 'text-gray-400'" class="focus:outline-none pb-2">{{tab.title}}</button>
       </div>
       <ng-container *ngIf="activeTab() === 0">
-        <div  class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-          <div *ngIf="sp500Favorites.length > 0" class="bg-[#181A20] rounded-2xl border border-[#393B41] shadow p-5 flex flex-col gap-1 min-w-[440px] max-w-[440px] min-h-[76px] mx-auto">
-            <div class="flex justify-between items-center mb-1 w-full">
-              <span class="font-semibold text-white text-lg">Favorite S&amp;P 500 stocks</span>
-              <a (click)="goToFavorites('S&P 500')" class="text-sm text-white font-semibold hover:underline cursor-pointer">More &gt;</a>
-            </div>
-            <div *ngFor="let t of hotTokens" class="flex justify-between items-center py-1 w-full">
-              <span class="font-bold text-white text-lg">{{t.symbol}}</span>
-              <span class="font-bold text-white text-lg">{{t.price}}</span>
-            </div>
-          </div>
-          <div *ngIf="nasdaqFavorites.length > 0" class="bg-[#181A20] rounded-2xl border border-[#393B41] p-4 flex flex-col gap-1 min-w-[440px] max-w-[440px] min-h-[76px] mx-auto">
-            <div class="flex justify-between items-center mb-1 w-full">
-              <span class="font-semibold text-white">Favorite NASDAQ stocks</span>
-              <a (click)="goToFavorites('NASDAQ')" class="text-sm text-white font-semibold hover:underline cursor-pointer">More &gt;</a>
-            </div>
-            <div *ngFor="let t of newTokens" class="flex justify-between items-center py-1 w-full">
-              <span class="font-bold text-white text-lg">{{t.symbol}}</span>
-              <span class="font-bold text-white text-lg">{{t.price}}</span>
-            </div>
-          </div>
-          <div *ngIf="nyseFavorites.length > 0" class="bg-[#181A20] p-4 flex flex-col gap-1 rounded-2xl border border-[#393B41] min-w-[440px] max-w-[440px] min-h-[76px] mx-auto">
-            <div class="flex justify-between items-center mb-1 w-full">
-              <span class="font-semibold text-white">Favorite NYSE stocks</span>
-              <a (click)="goToFavorites('NYSE')" class="text-sm text-white font-semibold hover:underline cursor-pointer">More &gt;</a>
-            </div>
-            <div *ngFor="let t of gainers" class="flex justify-between items-center py-1 w-full">
-              <span class="font-bold text-white text-lg">{{t.symbol}}</span>
-              <span class="font-bold text-white text-lg">{{t.price}}</span>
-            </div>
-          </div>
-        </div>
+        <app-favorites-summary
+          [sp500Favorites]="sp500Favorites"
+          [nasdaqFavorites]="nasdaqFavorites"
+          [nyseFavorites]="nyseFavorites"
+          [hotTokens]="hotTokens"
+          [newTokens]="newTokens"
+          [gainers]="gainers"
+          (goToFavorites)="goToFavorites($event)">
+        </app-favorites-summary>
         <div class="flex gap-6 text-lg font-medium mb-4">
           <button *ngFor="let cat of categories" (click)="selectCategory(cat)" [ngClass]="activeCategory() === cat ? 'text-yellow-400 border-b-2 border-yellow-400' : 'text-gray-400'" class="pb-2 focus:outline-none">{{cat}}</button>
         </div>
@@ -273,8 +251,7 @@ export class OverviewPageComponent implements OnInit, AfterViewInit, OnDestroy {
   // Banner for API limit errors
   showBanner = signal(false);
   bannerMessage = signal('');
-  bannerCountdown = signal(60);
-  private bannerInterval: any;
+  @ViewChild(ApiLimitBannerComponent) bannerComponent?: ApiLimitBannerComponent;
 
   private pageLoad$ = new Subject<{ pageIndex: number, forceRefresh: boolean }>(); // Subject to trigger page loads
   private quoteCache = new Map<string, number>();
@@ -784,35 +761,16 @@ export class OverviewPageComponent implements OnInit, AfterViewInit, OnDestroy {
 
   showApiLimitBanner() {
     this.bannerMessage.set('API rate limit exceeded.');
-    this.bannerCountdown.set(60);
     this.showBanner.set(true);
-    
-    // Clear any existing interval
-    if (this.bannerInterval) {
-      clearInterval(this.bannerInterval);
+    if (this.bannerComponent) {
+      this.bannerComponent.startCountdown(60);
     }
-    
-    // Start countdown
-    this.bannerInterval = setInterval(() => {
-      const currentCount = this.bannerCountdown();
-      if (currentCount <= 1) {
-        this.hideBanner();
-      } else {
-        this.bannerCountdown.set(currentCount - 1);
-        this.cdr.markForCheck();
-      }
-    }, 1000);
-    
     this.cdr.markForCheck();
   }
 
-  hideBanner() {
+  onBannerHide() {
     this.showBanner.set(false);
     this.bannerMessage.set('');
-    if (this.bannerInterval) {
-      clearInterval(this.bannerInterval);
-      this.bannerInterval = null;
-    }
     this.cdr.markForCheck();
   }
 
@@ -856,9 +814,6 @@ export class OverviewPageComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy() {
-    // Clean up the banner interval
-    if (this.bannerInterval) {
-      clearInterval(this.bannerInterval);
-    }
+    // Component cleanup if needed in the future
   }
 }
