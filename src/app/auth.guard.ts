@@ -7,7 +7,7 @@ export const authGuard: CanActivateFn = async () => {
   const router = inject(Router);
   const { data } = await superbaseService.supabase.auth.getUser();
   if (!data.user) {
-    router.navigate(['/login']);
+    router.navigate(['/']);
     return false;
   }
   return true;

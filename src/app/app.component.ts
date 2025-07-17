@@ -70,7 +70,7 @@ export class AppComponent implements OnInit, OnDestroy {
 
   async handleAutoLogout() {
     await this.superbaseService.logout();
-    this.router.navigate(['/login']);
+    this.router.navigate(['/']);
     // Optionally, show a snackbar: "You have been logged out due to inactivity."
   }
 }

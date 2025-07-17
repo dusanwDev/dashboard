@@ -16,8 +16,8 @@ import { NgClass, NgFor, NgIf, CommonModule } from '@angular/common';
           <tr>
             <th class="text-left" style="color: #848E9C;">Symbol</th>
             <th class="text-left" style="color: #848E9C;">Description</th>
-            <th class="text-left" style="color: #848E9C;">Sector</th>
-            <th class="text-left" style="color: #848E9C;">Sub-Industry</th>
+            <th *ngIf="market === 'S&P 500'" class="text-left" style="color: #848E9C;">Sector</th>
+            <th *ngIf="market === 'S&P 500'" class="text-left" style="color: #848E9C;">Sub-Industry</th>
             <th class="text-left" style="color: #848E9C;">Price</th>
             <th class="text-left" style="color: #848E9C;">Change</th>
             <th class="text-left" style="color: #848E9C;"></th>
@@ -27,16 +27,16 @@ import { NgClass, NgFor, NgIf, CommonModule } from '@angular/common';
           <tr *ngFor="let stock of pagedStocks">
             <td class="text-white border-none">{{stock.symbol}}</td>
             <td class="text-white border-none">{{stock.description}}</td>
-            <td class="text-white border-none">{{stock.sector}}</td>
-            <td class="text-white border-none">{{stock.subIndustry}}</td>
+            <td *ngIf="market === 'S&P 500'" class="text-white border-none">{{stock.sector}}</td>
+            <td *ngIf="market === 'S&P 500'" class="text-white border-none">{{stock.subIndustry}}</td>
             <td class="text-white border-none">{{ "$" + (stock.price | number:'1.2-2') }}</td>
             <td class="text-white border-none">
               <span class="font-semibold" [ngClass]="stock.changeUp === true ? 'text-green-400' : stock.changeUp === false ? 'text-red-400' : 'text-gray-400'">{{stock.change}}</span>
             </td>
             <td class="text-white border-none">
               <button class="flex items-center gap-1 text-yellow-400 hover:text-yellow-300 focus:outline-none" (click)="action.emit(stock)">
-                <i class="pi pi-star text-lg"></i>
-                <span class="text-xs">{{actionLabel}}</span>
+                <i [class]="actionLabel" style="color: #FFD700;font-size: 1rem" ></i>
+                
               </button>
             </td>
           </tr>
@@ -73,10 +73,11 @@ export class StockTableComponent {
   @Input() pagedStocks: any[] = [];
   @Input() loading = false;
   @Input() hasLoadedOnce = false;
-  @Input() actionLabel = 'Add to Favorites';
+  @Input() actionLabel = '';
   @Input() currentPage = 0;
   @Input() totalPages = 1;
   @Input() paginationRange: (number | string)[] = [];
+  @Input() market: string = '';
   @Output() action = new EventEmitter<any>();
   @Output() pageChange = new EventEmitter<number>();
 

@@ -45,18 +45,18 @@ export class SuperbaseService {
     return this.supabase.auth.signOut();
   }
 
-  async addFavorite(symbol: string, name: string, price: number, market: string) {
+  async addFavorite(symbol: string, name: string, market: string, sector?: string, subIndustry?: string) {
     const user = await this.supabase.auth.getUser();
     if (!user.data.user) throw new Error('Not authenticated');
-    const { data, error } = await this.supabase.from('favorites').insert([
-      {
-        user_id: user.data.user.id,
-        symbol,
-        name,
-        price,
-        market
-      }
-    ]);
+    const insertObj: any = {
+      user_id: user.data.user.id,
+      symbol,
+      name,
+      market
+    };
+    if (sector) insertObj.sector = sector;
+    if (subIndustry) insertObj.subIndustry = subIndustry;
+    const { data, error } = await this.supabase.from('favorites').insert([insertObj]);
     if (error) throw error;
     return data;
   }

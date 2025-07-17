@@ -12,14 +12,12 @@ import { NgIf } from '@angular/common';
     <header class="w-full flex items-center justify-between px-6 py-3 bg-[#181A20] text-white shadow z-50" role="banner">
       <nav class="flex items-center gap-8" aria-label="Main navigation">
         <a href="/" class="flex items-center gap-2 font-bold text-xl text-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-400" aria-label="Stock Market Home">
-          <span class="pi pi-circle-on text-2xl" aria-hidden="true"></span>
           <span class="sr-only">Stock Market</span>
           <span aria-hidden="true">STOCK<span class="text-white">MARKET</span></span>
         </a>
       </nav>
       <div class="flex items-center gap-3 relative">
         <button class="p-2 rounded hover:bg-[#23262F] focus:outline-none focus:ring-2 focus:ring-yellow-400" aria-label="Search">
-          <span class="pi pi-search text-xl" aria-hidden="true"></span>
         </button>
         <ng-container *ngIf="user(); else guestLinks">
           <div class="flex items-center gap-2 cursor-pointer group relative" (click)="toggleDropdown()">

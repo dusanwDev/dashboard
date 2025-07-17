@@ -67,7 +67,7 @@ interface Stock {
         <button *ngFor="let tab of tabs; let i = index" (click)="navigateToTab(tab)" [ngClass]="activeTab() === i ? 'text-yellow-400 border-b-2 border-yellow-400' : 'text-gray-400'" class="focus:outline-none pb-2">{{tab.title}}</button>
       </div>
       <ng-container *ngIf="activeTab() === 0">
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+        <div *ngIf="sp500Favorites.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
           <div class="bg-[#181A20] rounded-2xl border border-[#393B41] shadow p-5 flex flex-col gap-1 min-w-[440px] max-w-[440px] min-h-[76px] mx-auto">
             <div class="flex justify-between items-center mb-1 w-full">
               <span class="font-semibold text-white text-lg">Favorite S&amp;P 500 stocks</span>
@@ -78,7 +78,7 @@ interface Stock {
               <span class="font-bold text-white text-lg">{{t.price}}</span>
             </div>
           </div>
-          <div class="bg-[#181A20] rounded-2xl border border-[#393B41] p-4 flex flex-col gap-1 min-w-[440px] max-w-[440px] min-h-[76px] mx-auto">
+          <div *ngIf="nasdaqFavorites.length > 0" class="bg-[#181A20] rounded-2xl border border-[#393B41] p-4 flex flex-col gap-1 min-w-[440px] max-w-[440px] min-h-[76px] mx-auto">
             <div class="flex justify-between items-center mb-1 w-full">
               <span class="font-semibold text-white">Favorite NASDAQ stocks</span>
               <a (click)="goToFavorites('NASDAQ')" class="text-sm text-white font-semibold hover:underline cursor-pointer">More &gt;</a>
@@ -88,7 +88,7 @@ interface Stock {
               <span class="font-bold text-white text-lg">{{t.price}}</span>
             </div>
           </div>
-          <div class="bg-[#181A20] p-4 flex flex-col gap-1 rounded-2xl border border-[#393B41] min-w-[440px] max-w-[440px] min-h-[76px] mx-auto">
+          <div *ngIf="nyseFavorites.length > 0" class="bg-[#181A20] p-4 flex flex-col gap-1 rounded-2xl border border-[#393B41] min-w-[440px] max-w-[440px] min-h-[76px] mx-auto">
             <div class="flex justify-between items-center mb-1 w-full">
               <span class="font-semibold text-white">Favorite NYSE stocks</span>
               <a (click)="goToFavorites('NYSE')" class="text-sm text-white font-semibold hover:underline cursor-pointer">More &gt;</a>
@@ -132,17 +132,17 @@ interface Stock {
             [pagedStocks]="pagedStocks"
             [loading]="loadingStocks()"
             [hasLoadedOnce]="hasLoadedOnce"
-            [actionLabel]="'Add to Favorites'"
+            [actionLabel]="'pi pi-star'"
             [currentPage]="currentPage"
             [totalPages]="totalPages"
             [paginationRange]="paginationRange"
+            [market]="activeCategory()"
             (action)="addToFavorites($event)"
             (pageChange)="goToPage($event)"
           ></app-stock-table>
         </ng-container>
 
         <div *ngIf="!loadingStocks() && isSearching && pagedStocks.length === 0" class="flex flex-col items-center justify-center py-12 text-gray-400">
-          <i class="pi pi-search text-4xl mb-4"></i>
           <div class="text-lg font-semibold mb-2">No stocks found for your search.</div>
           <div class="text-sm">Try a different symbol or company name.</div>
         </div>
@@ -169,10 +169,11 @@ interface Stock {
           [pagedStocks]="pagedFavorites"
           [loading]="favoritesLoading()"
           [hasLoadedOnce]="favoritesHasLoadedOnce"
-          [actionLabel]="'Remove from Favorites'"
+          [actionLabel]="'pi pi-trash'"
           [currentPage]="currentPage"
           [totalPages]="totalPages"
           [paginationRange]="paginationRange"
+          [market]="activeCategory()"
           (action)="removeFromFavorites($event)"
           (pageChange)="goToPage($event)"
         ></app-stock-table>
@@ -310,9 +311,42 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
     const filtered = allFavs.filter(f => (f.marketCap || '').toUpperCase() === this.activeCategory().toUpperCase()); // Assuming marketCap stores the market
     this.favoritesTotalRecords = filtered.length;
     this.pagedFavorites = filtered.slice(0, this.rowsPerPage); // Slice based on rowsPerPage
-    // Removed fetching of latest quote and setting change/changeUp for pagedFavorites
-    // Restore previous logic: just set pagedFavorites as a slice
-    // No API calls or updates to change/changeUp here
+
+    // Fetch latest price and percent change for each favorite from Finnhub
+    if (this.pagedFavorites.length > 0) {
+      this.favoritesLoading.set(true);
+      const finnhub = this.finnhub;
+      const cdr = this.cdr;
+      const quoteObservables = this.pagedFavorites.map(stock =>
+        finnhub.getQuote(stock.symbol).pipe(
+          map(quote => {
+            const price = quote.c;
+            const change = quote.dp;
+            const rawChange = quote.d;
+            const changeStr = (change > 0 ? '+' : '') + (change ? change.toFixed(2) : '0.00') + '%';
+            let changeUp: boolean | undefined = undefined;
+            if (rawChange > 0) changeUp = true;
+            else if (rawChange < 0) changeUp = false;
+            return { symbol: stock.symbol, price, change: changeStr, changeUp };
+          })
+        )
+      );
+      forkJoin(quoteObservables).subscribe(results => {
+        results.forEach(res => {
+          const idx = this.pagedFavorites.findIndex(s => s.symbol === res.symbol);
+          if (idx !== -1) {
+            this.pagedFavorites[idx].price = res.price;
+            this.pagedFavorites[idx].change = res.change;
+            this.pagedFavorites[idx].changeUp = res.changeUp;
+          }
+        });
+        this.favoritesLoading.set(false);
+        cdr.markForCheck();
+      }, () => {
+        this.favoritesLoading.set(false);
+        cdr.markForCheck();
+      });
+    }
   }
 
   groupFavoritesForSummary() {
@@ -516,16 +550,35 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
   async loadFavoritesForSummaryCards() {
     try {
       const favorites = await this.superbaseService.getFavorites();
-      const mapFavoriteToToken = (f: any) => ({
-        symbol: f.symbol,
-        price: `$${f.price.toFixed(2)}`, // Format price
-        change: '', // Not available from Supabase, or needs another API call
-        icon: 'pi pi-star',
-      });
 
-      this.hotTokens = favorites.filter((f: any) => (f.market || '').toUpperCase() === 'S&P 500'.toUpperCase()).slice(0, 3).map(mapFavoriteToToken);
-      this.newTokens = favorites.filter((f: any) => (f.market || '').toUpperCase() === 'NASDAQ').slice(0, 3).map(mapFavoriteToToken);
-      this.gainers = favorites.filter((f: any) => (f.market || '').toUpperCase() === 'NYSE').slice(0, 3).map(mapFavoriteToToken);
+      // Helper to fetch price for a favorite
+      const getPriceToken = async (f: any) => {
+        try {
+          const quote = await this.finnhub.getQuote(f.symbol).toPromise();
+          return {
+            symbol: f.symbol,
+            price: quote && quote.c ? `$${quote.c.toFixed(2)}` : 'N/A',
+            change: '', // Required by type, but not used
+            icon: 'pi pi-star', // Default icon
+          };
+        } catch {
+          return {
+            symbol: f.symbol,
+            price: 'N/A',
+            change: '',
+            icon: 'pi pi-star',
+          };
+        }
+      };
+
+      // For each category, filter, take up to 3, and fetch prices
+      const sp500Favs = favorites.filter((f: any) => (f.market || '').toUpperCase() === 'S&P 500').slice(0, 3);
+      const nasdaqFavs = favorites.filter((f: any) => (f.market || '').toUpperCase() === 'NASDAQ').slice(0, 3);
+      const nyseFavs = favorites.filter((f: any) => (f.market || '').toUpperCase() === 'NYSE').slice(0, 3);
+
+      this.hotTokens = await Promise.all(sp500Favs.map(getPriceToken));
+      this.newTokens = await Promise.all(nasdaqFavs.map(getPriceToken));
+      this.gainers = await Promise.all(nyseFavs.map(getPriceToken));
 
       this.cdr.markForCheck();
     } catch (error) {
@@ -631,15 +684,24 @@ export class OverviewPageComponent implements OnInit, AfterViewInit {
     this.searchInput$.next(this.searchTerm());
   }
 
-  async addToFavorites(stock: Stock) { // Type stock as Stock
-    const market = this.activeCategory(); // Or derive from stock if available
+  async addToFavorites(stock: Stock) {
+    const market = this.activeCategory();
     try {
-      await this.superbaseService.addFavorite(
-        stock.symbol,
-        stock.description,
-        stock.price,
-        market
-      );
+      if (market === 'S&P 500') {
+        await this.superbaseService.addFavorite(
+          stock.symbol,
+          stock.description,
+          market,
+          stock.sector,
+          stock.subIndustry
+        );
+      } else {
+        await this.superbaseService.addFavorite(
+          stock.symbol,
+          stock.description,
+          market
+        );
+      }
       await this.loadFavoritesForSummaryCards();
       this.showSuccessSnackbar('Added to favorites!');
     } catch (error: any) {
