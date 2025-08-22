@@ -35,11 +35,12 @@ import { trigger, transition, style, animate } from '@angular/animations';
           <input id="signup-password" name="password" [(ngModel)]="password" type="password" class="w-full px-4 py-3 rounded border border-gray-600 bg-[#181A20] text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-400" placeholder="Password" aria-label="Password" required (input)="validatePassword()" />
           <label for="signup-confirm" class="text-sm font-semibold text-white mb-1">Confirm Password</label>
           <input id="signup-confirm" name="confirmPassword" [(ngModel)]="confirmPassword" type="password" class="w-full px-4 py-3 rounded border border-gray-600 bg-[#181A20] text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-400" placeholder="Confirm Password" aria-label="Confirm Password" required />
+          <div *ngIf="password && !passwordStrong" class="text-red-500 text-xs">Password must be at least 8 characters, include uppercase, lowercase, number, and special character.</div>
           <label for="signup-country" class="text-sm font-semibold text-white mb-1">Country</label>
           <input id="signup-country" name="country" [(ngModel)]="country" type="text" class="w-full px-4 py-3 rounded border border-gray-600 bg-[#181A20] text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-400" placeholder="Country" aria-label="Country" required />
           <label for="signup-city" class="text-sm font-semibold text-white mb-1">City</label>
           <input id="signup-city" name="city" [(ngModel)]="city" type="text" class="w-full px-4 py-3 rounded border border-gray-600 bg-[#181A20] text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-400" placeholder="City" aria-label="City" required />
-          <div *ngIf="password && !passwordStrong" class="text-red-500 text-xs">Password must be at least 8 characters, include uppercase, lowercase, number, and special character.</div>
+          
           <div *ngIf="confirmPassword && password !== confirmPassword" class="text-red-500 text-xs">Passwords do not match.</div>
           <button type="submit" class="w-full px-4 py-3 rounded bg-yellow-400 text-black font-bold text-lg mt-2 hover:bg-yellow-300 focus:outline-none focus:ring-2 focus:ring-yellow-400" [disabled]="loading || !passwordStrong || password !== confirmPassword">{{ loading ? 'Signing up...' : 'Sign Up' }}</button>
           <div *ngIf="error" class="text-red-500 text-sm mt-2">{{ error }}</div>

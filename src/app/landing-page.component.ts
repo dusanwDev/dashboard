@@ -33,7 +33,7 @@ interface NewsItem {
   imports: [CommonModule, NgClass, NgStyle, RouterLink],
   template: `
     <main class="flex flex-col min-h-screen items-center justify-center px-4 py-8 bg-[#181A20]" tabindex="-1" aria-label="Landing page main content">
-      <div class="w-full max-w-7xl flex-1 flex flex-col lg:flex-row gap-12 items-center lg:items-start min-h-screen mt-10 justify-between">
+      <div class="w-full max-w-7xl flex-1 flex flex-col lg:flex-row gap-12 items-center lg:items-start min-h-screen justify-between">
         
         <section class="flex-1 flex flex-col items-center lg:items-start text-center lg:text-left">
           <h2 class="text-5xl md:text-7xl font-extrabold mb-2 text-yellow-400">278,645,494</h2>
@@ -44,6 +44,9 @@ interface NewsItem {
             <a routerLink="/login" class="rounded bg-[#23262F] text-white font-semibold hover:bg-[#23262F]/80 focus:outline-none focus:ring-2 focus:ring-yellow-400 flex items-center justify-center w-40 h-12 sm:w-44 sm:h-12 md:w-[180px] md:h-[50px]" role="button">Log In</a>
             <a routerLink="/signup" class="rounded bg-yellow-400 text-black font-semibold hover:bg-yellow-300 focus:outline-none focus:ring-2 focus:ring-yellow-400 flex items-center justify-center w-40 h-12 sm:w-44 sm:h-12 md:w-[180px] md:h-[50px]" role="button">Sign Up</a>
           </div>
+          
+          <!-- Social Login Options -->
+
 
         </section>
         
@@ -73,25 +76,19 @@ interface NewsItem {
               }
             </ul>
           </section>
-          <section class="bg-[#23262F] rounded-2xl p-6 shadow flex flex-col gap-2" aria-label="Popular stocks">
+          <section class="bg-[#23262F] rounded-2xl p-6 shadow flex flex-col gap-2" aria-label="Popular news">
             <div class="flex items-center justify-between mb-2">
-              <span class="text-lg font-semibold text-white">Popular</span>
-              <a (click)="handleViewAllStocks()" class="text-sm text-gray-400 hover:underline cursor-pointer">View All Stocks &gt;</a>
+              <span class="text-lg font-semibold text-white">Popular News</span>
+              <a (click)="handleViewAllNews()" class="text-sm text-gray-400 hover:underline cursor-pointer">View All News &gt;</a>
             </div>
-            <div *ngIf="loadingStocks()" class="flex justify-center items-center py-4">
-              <div class="w-8 h-8 border-4 border-yellow-400 border-t-transparent rounded-full animate-spin"></div>
-            </div>
-            <ul class="divide-y divide-gray-700" *ngIf="!loadingStocks()">
-              @for (stock of stocks; track stock.symbol) {
-                <li class="flex items-center justify-between py-2">
-                  <div class="flex items-center gap-2">
-                    <span class="pi pi-circle-on text-xl" [ngStyle]="{ color: stock.color }" aria-hidden="true"></span>
-                    <span class="font-bold text-white">{{stock.symbol}}</span>
-                    <span class="text-gray-400">{{stock.name}}</span>
-                  </div>
-                  <div class="flex items-center gap-4">
-                    <span class="text-white">{{stock.price}}</span>
-                    <span class="font-semibold" [ngClass]="stock.changeUp === true ? 'text-green-400' : stock.changeUp === false ? 'text-red-400' : 'text-gray-400'">{{stock.change}}</span>
+            <ul class="divide-y divide-gray-700">
+              @for (newsItem of newsItems.slice(0, 5); track newsItem.id) {
+                <li class="flex items-center justify-between py-3">
+                  <div class="flex items-center gap-3">
+                    <div class="flex flex-col">
+                      <span class="font-semibold text-white text-sm leading-tight">{{newsItem.title}}</span>
+                      <span class="text-gray-400 text-xs">{{newsItem.date}}</span>
+                    </div>
                   </div>
                 </li>
               }
@@ -324,11 +321,38 @@ signUp() {
   }
 
   handleViewAllStocks() {
+    // Scroll to the news section on the same page
     const user = localStorage.getItem('user');
     if (user) {
       this.router.navigate(['/overview']);
     } else {
       this.router.navigate(['/login']);
     }
+  }
+
+  handleViewAllNews() {
+    // Scroll to the news section on the same page
+    const newsSection = document.querySelector('section.w-full.max-w-6xl') || 
+                       document.querySelector('h2:contains("News")') ||
+                       document.querySelector('.news-section');
+    if (newsSection) {
+      newsSection.scrollIntoView({ behavior: 'smooth' });
+    }
+  }
+
+  loginWithGoogle() {
+    // Google OAuth login functionality
+    console.log('Google login clicked');
+    // You can implement Google OAuth here
+    // For now, redirect to login page
+    this.router.navigate(['/login'], { queryParams: { provider: 'google' } });
+  }
+
+  loginWithApple() {
+    // Apple OAuth login functionality
+    console.log('Apple login clicked');
+    // You can implement Apple OAuth here
+    // For now, redirect to login page
+    this.router.navigate(['/login'], { queryParams: { provider: 'apple' } });
   }
 } 
