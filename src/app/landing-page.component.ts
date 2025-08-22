@@ -126,7 +126,7 @@ interface NewsItem {
           @for (faq of faqs; track faq.id) {
             <li class="bg-transparent rounded-lg px-2 md:px-6 py-4">
               <div class="flex items-center justify-between w-full">
-                <div class="flex items-center gap-4">
+                <div class="flex items-center gap-4 cursor-pointer flex-1" (click)="toggleFaq(faq.id)">
                   <span class="w-8 h-8 flex items-center justify-center rounded bg-[#23262F] text-gray-200 font-bold">{{faq.id}}</span>
                   <span class="text-lg md:text-xl text-white font-medium">{{faq.question}}</span>
                 </div>

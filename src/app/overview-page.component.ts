@@ -181,7 +181,6 @@ export class OverviewPageComponent implements OnInit, AfterViewInit, OnDestroy {
   tabs = [
     { title: 'Overview', route: '/overview' },
     { title: 'Favorites', route: '/favorites' },
-    { title: 'Ai Analysis', route: '/ai-analysis' }
   ];
   activeTab = signal(0);
   categories = ['S&P 500', 'NASDAQ', 'NYSE'];
