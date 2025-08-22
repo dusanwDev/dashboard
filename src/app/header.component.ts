@@ -35,8 +35,10 @@ import { NgIf } from '@angular/common';
           </div>
         </ng-container>
         <ng-template #guestLinks>
-          <a routerLink="/login" class="px-4 py-1.5 rounded bg-[#23262F] text-white font-semibold hover:bg-[#23262F]/80 focus:outline-none focus:ring-2 focus:ring-yellow-400" role="button">Log In</a>
-          <a routerLink="/signup" class="px-4 py-1.5 rounded bg-yellow-400 text-black font-semibold hover:bg-yellow-300 focus:outline-none focus:ring-2 focus:ring-yellow-400" role="button">Sign Up</a>
+          <div class="hidden md:flex items-center gap-3">
+            <a routerLink="/login" class="px-4 py-1.5 rounded bg-[#23262F] text-white font-semibold hover:bg-[#23262F]/80 focus:outline-none focus:ring-2 focus:ring-yellow-400" role="button">Log In</a>
+            <a routerLink="/signup" class="px-4 py-1.5 rounded bg-yellow-400 text-black font-semibold hover:bg-yellow-300 focus:outline-none focus:ring-2 focus:ring-yellow-400" role="button">Sign Up</a>
+          </div>
         </ng-template>
       </div>
     </header>

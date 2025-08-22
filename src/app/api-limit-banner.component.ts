@@ -27,12 +27,12 @@ export class ApiLimitBannerComponent implements OnDestroy {
   startCountdown(seconds: number = 60) {
     this.countdown.set(seconds);
     
-    // Clear any existing interval
+    
     if (this.bannerInterval) {
       clearInterval(this.bannerInterval);
     }
     
-    // Start countdown
+    
     this.bannerInterval = setInterval(() => {
       const currentCount = this.countdown();
       if (currentCount <= 1) {

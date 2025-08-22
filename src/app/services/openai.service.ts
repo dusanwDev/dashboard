@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
 export class OpenAiService {
-  // TODO: Replace with your OpenAI API key (for demo/dev only!)
+  
   private apiKey = 'sk-...';
 
   constructor(private http: HttpClient) {}

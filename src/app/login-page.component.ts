@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, ChangeDetectorRef } from '@angular/core';
 import { SuperbaseService } from './services/superbase.service';
 import { FormsModule } from '@angular/forms';
 import { NgIf } from '@angular/common';
@@ -19,7 +19,6 @@ import { Router } from '@angular/router';
           <label for="login-password" class="text-sm font-semibold text-white mb-1">Password</label>
           <input id="login-password" name="password" [(ngModel)]="password" type="password" class="w-full px-4 py-3 rounded border border-gray-600 bg-[#181A20] text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-400" placeholder="Password" aria-label="Password" required />
           <button type="submit" class="w-full px-4 py-3 rounded bg-yellow-400 text-black font-bold text-lg mt-2 hover:bg-yellow-300 focus:outline-none focus:ring-2 focus:ring-yellow-400" [disabled]="loading">{{ loading ? 'Logging in...' : 'Login' }}</button>
-          <div *ngIf="error" class="text-red-500 text-sm mt-2">{{ error }}</div>
         </form>
       </section>
     </main>
@@ -34,7 +33,7 @@ export class LoginPageComponent {
   router = inject(Router);
   
 
-  constructor(private supabaseService: SuperbaseService) {}
+  constructor(private supabaseService: SuperbaseService, private cdr: ChangeDetectorRef) {}
 
   async login() {
     this.loading = true;
@@ -43,6 +42,7 @@ export class LoginPageComponent {
     this.loading = false;
     if (error) {
       this.error = error.message;
+      this.cdr.markForCheck();
     } else {
       this.supabaseService.userUpdated$.next();
       this.router.navigate(['/overview']);

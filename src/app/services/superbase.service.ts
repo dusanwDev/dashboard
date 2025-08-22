@@ -10,7 +10,7 @@ export class SuperbaseService {
   supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR4dGhqdnFhZ2F6YW9maGFzYWdsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTE4MjQ3MDYsImV4cCI6MjA2NzQwMDcwNn0.tKWGueG9jhPhY7IGH6TeyZ2i5b2_7qEeoNdqxfEhHqc';
   supabase = createClient(this.supabaseUrl, this.supabaseAnonKey);
   public userUpdated$ = new Subject<void>();
-  public countdown$ = new BehaviorSubject<number>(60 * 60 * 1000); // 1 hour in ms
+  public countdown$ = new BehaviorSubject<number>(60 * 60 * 1000); 
   private countdownInterval: any;
 
   startCountdown(durationMs: number) {

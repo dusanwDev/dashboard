@@ -74,7 +74,7 @@ export class SignUpPageComponent {
   constructor(private superbaseService: SuperbaseService, private cdr: ChangeDetectorRef) {}
 
   validatePassword() {
-    // At least 8 chars, 1 uppercase, 1 lowercase, 1 number, 1 special char
+    
     this.passwordStrong = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]).{8,}$/.test(this.password);
   }
 

@@ -16,7 +16,7 @@ export class FinnhubService {
     return this.http.get(`${this.baseUrl}/quote?symbol=${symbol}&token=${this.apiKey}`);
   }
 
-  // Get all S&P 500 stocks (constituents)
+  
   getSP500Constituents(): Observable<{symbol: string}[]> {
     return this.http.get<{constituents: string[]}>(`${this.baseUrl}/index/constituents?symbol=%5EGSPC&token=${this.apiKey}`)
       .pipe(

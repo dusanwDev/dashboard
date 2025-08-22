@@ -15,7 +15,7 @@ export class AppComponent implements OnInit, OnDestroy {
   title = 'dashboard';
   loading = false;
 
-  private static readonly AUTO_LOGOUT_TIME = 60 * 60 * 1000; // 1 hour in ms
+  private static readonly AUTO_LOGOUT_TIME = 60 * 60 * 1000; 
   private activityEvents = ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'];
   private logoutTimer: any;
 
@@ -71,6 +71,6 @@ export class AppComponent implements OnInit, OnDestroy {
   async handleAutoLogout() {
     await this.superbaseService.logout();
     this.router.navigate(['/']);
-    // Optionally, show a snackbar: "You have been logged out due to inactivity."
+    
   }
 }

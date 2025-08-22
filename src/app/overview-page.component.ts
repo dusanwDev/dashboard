@@ -9,7 +9,7 @@ import {
   AfterViewInit,
   OnDestroy,
 } from '@angular/core';
-import { CommonModule, NgClass, NgFor, NgIf } from '@angular/common'; // Import CommonModule
+import { CommonModule, NgClass, NgFor, NgIf } from '@angular/common'; 
 import { TableModule } from 'primeng/table';
 import { FinnhubService } from './services/finnhub.service';
 import { forkJoin, of, Subject } from 'rxjs';
@@ -35,23 +35,23 @@ interface Token {
   icon: string;
 }
 
-// Define the Stock interface for clarity and type safety
+
 interface Stock {
   symbol: string;
   description: string;
   sector: string;
   subIndustry: string;
-  price: number; // Price should be a number for sorting/calculations
-  marketCap: string; // Keep as string if it's formatted text
-  change?: string; // percent change as string, e.g. '+1.23%'
-  changeUp?: boolean; // true if price went up, false if down, undefined if unchanged
+  price: number; 
+  marketCap: string; 
+  change?: string; 
+  changeUp?: boolean; 
 }
 
 @Component({
   selector: 'app-overview-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  // CommonModule is essential here for pipes like 'number'
+  
   imports: [CommonModule, NgClass, NgFor, NgIf, TableModule, FormsModule, StockTableComponent, ApiLimitBannerComponent, FavoritesSummaryComponent],
   animations: [
     trigger('fadeInOut', [
@@ -188,13 +188,13 @@ export class OverviewPageComponent implements OnInit, AfterViewInit, OnDestroy {
   activeCategory = signal('S&P 500');
   activeFilter = signal(0);
 
-  // Consider making these reactive if their content changes often
+  
   hotTokens: { symbol: string; price: string; change: string; icon: string }[] = [];
   newTokens: { symbol: string; price: string; change: string; icon: string }[] = [];
   gainers: { symbol: string; price: string; change: string; icon: string }[] = [];
 
 
-  // Remove PrimeNG table and lazy loading logic
+  
   currentPage: number = 0;
   rowsPerPage: number = 10;
 
@@ -211,20 +211,20 @@ export class OverviewPageComponent implements OnInit, AfterViewInit, OnDestroy {
 
   goToPage(page: number) {
     if (page < 0 || page >= this.totalPages) return;
-    this.loadingStocks.set(true); // Show loader immediately
-    this.loadPage(page, true); // Fetch prices for the new page
-    // Do not update currentPage here
+    this.loadingStocks.set(true); 
+    this.loadPage(page, true); 
+    
     this.cdr.markForCheck();
   }
 
-  // Remove all dt, onLazyLoad, and PrimeNG table logic from the template
+  
   searchResults: Stock[] = [];
   isSearching = false;
 
   private finnhub = inject(FinnhubService);
   private http = inject(HttpClient);
-  // Important: For production, move API keys to environment variables.
-  // private apiKey = environment.finnhubApiKey;
+  
+  
   private apiKey = 'd1ej2vhr01qjssrkf1b0d1ej2vhr01qjssrkf1bg';
   private baseUrl = 'https://finnhub.io/api/v1';
   private router = inject(Router);
@@ -237,26 +237,26 @@ export class OverviewPageComponent implements OnInit, AfterViewInit, OnDestroy {
   sp500Symbols = new Set<string>();
 
   searchTerm = signal('');
-  private searchInput$ = new Subject<string>(); // Keep as private
+  private searchInput$ = new Subject<string>(); 
 
-  // Explicitly type pagedStocks as an array of Stock
+  
   allStocks: Stock[] = [];
 
   loadingStocks = signal(false);
-  hasLoadedOnce = false; // Indicates if data has been fetched at least once
+  hasLoadedOnce = false; 
   snackbarMessage = '';
   showSnackbar = false;
   snackbarType: 'success' | 'error' = 'success';
   
-  // Banner for API limit errors
+  
   showBanner = signal(false);
   bannerMessage = signal('');
   @ViewChild(ApiLimitBannerComponent) bannerComponent?: ApiLimitBannerComponent;
 
-  private pageLoad$ = new Subject<{ pageIndex: number, forceRefresh: boolean }>(); // Subject to trigger page loads
+  private pageLoad$ = new Subject<{ pageIndex: number, forceRefresh: boolean }>(); 
   private quoteCache = new Map<string, number>();
 
-  // Helper to ensure searchResults are always Stock[]
+  
   private mapToStockArray(arr: any[]): Stock[] {
     return arr.map(s => ({
       symbol: s.symbol,
@@ -268,8 +268,8 @@ export class OverviewPageComponent implements OnInit, AfterViewInit, OnDestroy {
     }));
   }
 
-  // --- FAVORITES LOGIC ---
-  allFavorites: Stock[] = []; // Typed for consistency
+  
+  allFavorites: Stock[] = []; 
   pagedFavorites: Stock[] = [];
   favoritesTotalRecords = 0;
   favoritesHasLoadedOnce = false;
@@ -283,27 +283,27 @@ export class OverviewPageComponent implements OnInit, AfterViewInit, OnDestroy {
     this.favoritesLoading.set(true);
     try {
       const favorites = await this.superbaseService.getFavorites();
-      // Ensure favorites are typed correctly if needed, or map them to the Stock interface
+      
       this.allFavorites = this.mapToStockArray(favorites);
       this.filterFavoritesByCategory();
       this.groupFavoritesForSummary();
       this.favoritesHasLoadedOnce = true;
     } catch (error) {
       console.error('Error fetching favorites:', error);
-      // Handle error gracefully, e.g., show an error message
+      
     } finally {
       this.favoritesLoading.set(false);
-      this.cdr.markForCheck(); // Trigger change detection
+      this.cdr.markForCheck(); 
     }
   }
 
   filterFavoritesByCategory() {
     const allFavs = this.mapToStockArray(this.allFavorites);
-    const filtered = allFavs.filter(f => (f.marketCap || '').toUpperCase() === this.activeCategory().toUpperCase()); // Assuming marketCap stores the market
+    const filtered = allFavs.filter(f => (f.marketCap || '').toUpperCase() === this.activeCategory().toUpperCase()); 
     this.favoritesTotalRecords = filtered.length;
-    this.pagedFavorites = filtered.slice(0, this.rowsPerPage); // Slice based on rowsPerPage
+    this.pagedFavorites = filtered.slice(0, this.rowsPerPage); 
 
-    // Fetch latest price and percent change for each favorite from Finnhub
+    
     if (this.pagedFavorites.length > 0) {
       this.favoritesLoading.set(true);
       const finnhub = this.finnhub;
@@ -324,7 +324,7 @@ export class OverviewPageComponent implements OnInit, AfterViewInit, OnDestroy {
             if (error.status === 429) {
               this.showApiLimitBanner();
             }
-            // Return default values on error
+            
             return of({ symbol: stock.symbol, price: 0, change: '0.00%', changeUp: undefined });
           })
         )
@@ -357,7 +357,7 @@ export class OverviewPageComponent implements OnInit, AfterViewInit, OnDestroy {
   selectFavoritesCategory(category: string) {
     this.activeCategory.set(category);
     this.filterFavoritesByCategory();
-    this.cdr.markForCheck(); // Trigger change detection
+    this.cdr.markForCheck(); 
   }
 
   onFavoritesSearchChange(term: string) {
@@ -368,8 +368,8 @@ export class OverviewPageComponent implements OnInit, AfterViewInit, OnDestroy {
       (f.symbol.toLowerCase().includes(term.toLowerCase()) || f.description.toLowerCase().includes(term.toLowerCase()))
     );
     this.favoritesTotalRecords = filtered.length;
-    this.pagedFavorites = filtered.slice(0, this.rowsPerPage); // Slice based on rowsPerPage
-    this.cdr.markForCheck(); // Trigger change detection
+    this.pagedFavorites = filtered.slice(0, this.rowsPerPage); 
+    this.cdr.markForCheck(); 
   }
 
   onFavoritesLazyLoad(event: any) {
@@ -377,12 +377,12 @@ export class OverviewPageComponent implements OnInit, AfterViewInit, OnDestroy {
     const allFavs = this.mapToStockArray(this.allFavorites);
     const filtered = allFavs.filter(f => (f.marketCap || '').toUpperCase() === this.activeCategory().toUpperCase());
     this.pagedFavorites = filtered.slice(pageIndex * this.rowsPerPage, (pageIndex + 1) * this.rowsPerPage);
-    this.cdr.markForCheck(); // Trigger change detection
+    this.cdr.markForCheck(); 
   }
 
   async removeFromFavorites(stock: Stock) {
     try {
-      // Assuming market is stored in stock.marketCap for favorites
+      
       await this.superbaseService.removeFavorite(stock.symbol, stock.marketCap);
       await this.fetchFavorites();
       this.showSuccessSnackbar('Removed from favorites!');
@@ -393,30 +393,28 @@ export class OverviewPageComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   async ngOnInit() {
-    // Set active tab based on route
+    
     this.route.url.subscribe(urlSegments => {
       const path = '/' + (urlSegments[0]?.path || 'overview');
       const tabIdx = this.tabs.findIndex(t => t.route === path);
       this.activeTab.set(tabIdx === -1 ? 0 : tabIdx);
-      this.cdr.markForCheck(); // Mark for check when tab changes
+      this.cdr.markForCheck(); 
     });
 
-    // Redirect to login if not authenticated
+    
     const { data } = await this.superbaseService.supabase.auth.getUser();
     if (!data.user) {
       this.router.navigate(['/login']);
       return;
     }
-    console.log('ngOnInitCalled');
 
-    // Setup the pageLoad$ subscription once in ngOnInit
+    
     this.pageLoad$
       .pipe(
-        debounceTime(50), // Small debounce to handle rapid page clicks if any
+        debounceTime(50), 
         switchMap(({ pageIndex, forceRefresh }) => {
-          console.log('switchMap triggered for pageIndex:', pageIndex, 'forceRefresh:', forceRefresh);
 
-          // Determine the source of stocks (allStocks or searchResults)
+          
           let sourceStocks: Stock[];
           if (this.isSearching && this.searchResults.length > 0) {
             sourceStocks = this.mapToStockArray(this.searchResults);
@@ -424,25 +422,25 @@ export class OverviewPageComponent implements OnInit, AfterViewInit, OnDestroy {
             sourceStocks = this.allStocks;
           }
 
-          // Slice the relevant portion for the current page
+          
           const start = pageIndex * this.rowsPerPage;
-          const end = Math.min(start + this.rowsPerPage, sourceStocks.length); // Ensure 'end' doesn't exceed array length
+          const end = Math.min(start + this.rowsPerPage, sourceStocks.length); 
           const pageStocksToFetch = sourceStocks.slice(start, end);
 
-          this.loadingStocks.set(true); // Set loading state
-          this.cdr.markForCheck(); // Trigger change detection for loading spinner
+          this.loadingStocks.set(true); 
+          this.cdr.markForCheck(); 
 
           const quoteObservables = pageStocksToFetch.map(stock => {
-            if (this.quoteCache.has(stock.symbol) && !forceRefresh) { // Use cache unless force refreshing
+            if (this.quoteCache.has(stock.symbol) && !forceRefresh) { 
               return of({
                 symbol: stock.symbol,
                 description: stock.description,
                 sector: stock.sector,
                 subIndustry: stock.subIndustry,
                 price: this.quoteCache.get(stock.symbol) || 0,
-                marketCap: '', // Placeholder
-                change: '', // Placeholder
-                changeUp: undefined // Placeholder
+                marketCap: '', 
+                change: '', 
+                changeUp: undefined 
               });
             } else {
               return this.finnhub.getQuote(stock.symbol).pipe(
@@ -460,7 +458,7 @@ export class OverviewPageComponent implements OnInit, AfterViewInit, OnDestroy {
                     sector: stock.sector,
                     subIndustry: stock.subIndustry,
                     price: quote.c || 0,
-                    marketCap: '', // Placeholder
+                    marketCap: '', 
                     change: changeStr,
                     changeUp: changeUp
                   };
@@ -485,7 +483,7 @@ export class OverviewPageComponent implements OnInit, AfterViewInit, OnDestroy {
             }
           });
 
-          // Ensure forkJoin handles empty arrays to prevent hanging
+          
           const result$ = quoteObservables.length > 0
             ? forkJoin(quoteObservables).pipe(map(stocksWithPrices => ({ stocksWithPrices, pageIndex })))
             : of({ stocksWithPrices: [] as Stock[], pageIndex });
@@ -494,18 +492,18 @@ export class OverviewPageComponent implements OnInit, AfterViewInit, OnDestroy {
       )
       .subscribe({
         next: ({ stocksWithPrices, pageIndex }: { stocksWithPrices: Stock[]; pageIndex: number }) => {
-          // Update the prices in the underlying array so the table displays them
+          
           const source = this.isSearching ? this.searchResults : this.allStocks;
           (stocksWithPrices as Stock[]).forEach((updated: Stock) => {
             const idx = source.findIndex(s => s.symbol === updated.symbol);
             if (idx !== -1) {
               source[idx].price = updated.price;
-              // Set change and changeUp if available
+              
               if (typeof updated.change !== 'undefined') source[idx].change = updated.change;
               if (typeof updated.changeUp !== 'undefined') source[idx].changeUp = updated.changeUp;
             }
           });
-          this.currentPage = pageIndex; // Update currentPage only after prices are fetched
+          this.currentPage = pageIndex; 
           this.hasLoadedOnce = true;
           this.loadingStocks.set(false);
           this.cdr.markForCheck();
@@ -517,58 +515,58 @@ export class OverviewPageComponent implements OnInit, AfterViewInit, OnDestroy {
         }
       });
 
-    // Initialize search input subject
+    
     this.searchInput$.pipe(debounceTime(500)).subscribe(term => {
       const lowerTerm = term.toLowerCase();
       if (!lowerTerm) {
         this.isSearching = false;
         this.searchResults = [];
-        this.fetchAndDisplayStocks(); // Reload current category's stocks
+        this.fetchAndDisplayStocks(); 
         return;
       }
       this.isSearching = true;
-      // Filter from the entire allStocks list for search results
+      
       this.searchResults = this.mapToStockArray(this.allStocks.filter(stock =>
         stock.symbol.toLowerCase().includes(lowerTerm) ||
         stock.description.toLowerCase().includes(lowerTerm)
       ));
-      // Reset PrimeNG table to first page after search
-      this.currentPage = 0; // Reset paginator to first page
+      
+      this.currentPage = 0; 
       this.cdr.markForCheck();
-      this.loadPage(0, true); // Load the first page of search results, force refresh quotes
+      this.loadPage(0, true); 
     });
 
-    // Initial data fetch and display for the 'Overview' tab
+    
     this.fetchAndDisplayStocks();
     await this.loadFavoritesForSummaryCards();
-    await this.fetchFavorites(); // For favorites tab
+    await this.fetchFavorites(); 
   }
 
-  // ngAfterViewInit is called after the component's view and child views are initialized.
-  // This is where @ViewChild properties are guaranteed to be available.
+  
+  
   ngAfterViewInit() {
-    // If you need to manipulate the PrimeNG table immediately after it's rendered,
-    // this is the place. For lazy loading, `onLazyLoad` usually handles initial data.
-    // However, if dt.reset() helps, it's safer here than in ngOnInit.
-    // this.cdr.detectChanges(); // Ensures view is stable before dt is accessed if needed
-    // if (this.dt) {
-    //   this.dt.reset(); // This triggers onLazyLoad for the first page
-    // }
+    
+    
+    
+    
+    
+    
+    
   }
 
   async loadFavoritesForSummaryCards() {
     try {
       const favorites = await this.superbaseService.getFavorites();
 
-      // Helper to fetch price for a favorite
+      
       const getPriceToken = async (f: any) => {
         try {
           const quote = await this.finnhub.getQuote(f.symbol).toPromise();
           return {
             symbol: f.symbol,
             price: quote && quote.c ? `$${quote.c.toFixed(2)}` : 'N/A',
-            change: '', // Required by type, but not used
-            icon: 'pi pi-star', // Default icon
+            change: '', 
+            icon: 'pi pi-star', 
           };
         } catch (error: any) {
           if (error.status === 429) {
@@ -583,7 +581,7 @@ export class OverviewPageComponent implements OnInit, AfterViewInit, OnDestroy {
         }
       };
 
-      // For each category, filter, take up to 3, and fetch prices
+      
       const sp500Favs = favorites.filter((f: any) => (f.market || '').toUpperCase() === 'S&P 500').slice(0, 3);
       const nasdaqFavs = favorites.filter((f: any) => (f.market || '').toUpperCase() === 'NASDAQ').slice(0, 3);
       const nyseFavs = favorites.filter((f: any) => (f.market || '').toUpperCase() === 'NYSE').slice(0, 3);
@@ -595,13 +593,13 @@ export class OverviewPageComponent implements OnInit, AfterViewInit, OnDestroy {
       this.cdr.markForCheck();
     } catch (error) {
       console.error('Error loading favorites for summary cards:', error);
-      // Optionally show a user-friendly error message
+      
     }
   }
 
   selectCategory(category: string) {
     this.activeCategory.set(category);
-    // When category changes, reset search and filters
+    
     this.searchTerm.set('');
     this.isSearching = false;
     this.searchResults = [];
@@ -616,7 +614,7 @@ export class OverviewPageComponent implements OnInit, AfterViewInit, OnDestroy {
 
   fetchAndDisplayStocks() {
     this.loadingStocks.set(true);
-    this.cdr.markForCheck(); // Show spinner immediately
+    this.cdr.markForCheck(); 
 
     let stockList$: Observable<any[]>;
     if (this.activeCategory() === 'S&P 500') {
@@ -661,7 +659,7 @@ export class OverviewPageComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     stockList$.subscribe(stocks => {
-      // Apply filters specific to NASDAQ/NYSE before setting allStocks
+      
       let filtered = stocks;
       if (this.activeCategory() === 'NASDAQ' && this.nasdaqOnly()) {
         filtered = stocks.filter(s => !this.sp500Symbols.has(s.symbol));
@@ -670,25 +668,24 @@ export class OverviewPageComponent implements OnInit, AfterViewInit, OnDestroy {
         filtered = stocks.filter(s => !this.sp500Symbols.has(s.symbol));
       }
 
-      // Always map to Stock[]
+      
       this.allStocks = this.mapToStockArray(filtered);
-      this.hasLoadedOnce = false; // Reset hasLoadedOnce until data is actually displayed
-      this.quoteCache.clear(); // Clear cache when changing categories/filters
-      this.currentPage = 0; // Reset paginator to first page
+      this.hasLoadedOnce = false; 
+      this.quoteCache.clear(); 
+      this.currentPage = 0; 
       this.cdr.markForCheck();
       this.loadPage(0, true);
     }, error => {
       console.error('Error fetching stock list:', error);
       this.loadingStocks.set(false);
-      this.hasLoadedOnce = true; // Mark as loaded even if there was an error
+      this.hasLoadedOnce = true; 
       this.allStocks = [] as Stock[];
       this.cdr.markForCheck();
     });
   }
 
-  // Added forceRefresh parameter to allow explicit quote refetching
+  
   loadPage(pageIndex: number, forceRefresh: boolean = false) {
-    console.log('loadPage called with pageIndex:', pageIndex, 'forceRefresh:', forceRefresh);
     this.pageLoad$.next({ pageIndex, forceRefresh });
   }
 
@@ -699,7 +696,7 @@ export class OverviewPageComponent implements OnInit, AfterViewInit, OnDestroy {
   async addToFavorites(stock: Stock) {
     const market = this.activeCategory();
     
-    // Check if stock is already in favorites
+    
     const isAlreadyFavorite = this.allFavorites.some(fav => 
       fav.symbol === stock.symbol && 
       (fav.marketCap || '').toUpperCase() === market.toUpperCase()
@@ -727,7 +724,7 @@ export class OverviewPageComponent implements OnInit, AfterViewInit, OnDestroy {
         );
       }
       await this.loadFavoritesForSummaryCards();
-      await this.fetchFavorites(); // Update allFavorites array for duplicate checking
+      await this.fetchFavorites(); 
       this.showSuccessSnackbar('Added to favorites!');
     } catch (error: any) {
       this.showSuccessSnackbar('Failed to add to favorites: ' + (error.message || error));
@@ -744,7 +741,7 @@ export class OverviewPageComponent implements OnInit, AfterViewInit, OnDestroy {
       this.snackbarMessage = '';
       this.cdr.markForCheck();
     }, 3000);
-    this.cdr.markForCheck(); // Ensure snackbar visibility change is detected
+    this.cdr.markForCheck(); 
   }
 
   showErrorSnackbar(message: string) {
@@ -756,7 +753,7 @@ export class OverviewPageComponent implements OnInit, AfterViewInit, OnDestroy {
       this.snackbarMessage = '';
       this.cdr.markForCheck();
     }, 3000);
-    this.cdr.markForCheck(); // Ensure snackbar visibility change is detected
+    this.cdr.markForCheck(); 
   }
 
   showApiLimitBanner() {
@@ -788,11 +785,11 @@ export class OverviewPageComponent implements OnInit, AfterViewInit, OnDestroy {
     this.fetchAndDisplayStocks();
   }
 
-  // --- Pagination Range Helper ---
+  
   get paginationRange(): (number | string)[] {
     const total = this.totalPages;
     const current = this.currentPage;
-    const delta = 2; // how many pages to show around current
+    const delta = 2; 
     const range: (number | string)[] = [];
     const left = Math.max(1, current + 1 - delta);
     const right = Math.min(total, current + 1 + delta);
@@ -814,6 +811,6 @@ export class OverviewPageComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy() {
-    // Component cleanup if needed in the future
+    
   }
 }

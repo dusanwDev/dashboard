@@ -27,7 +27,7 @@ export class AuthCallbackComponent implements OnInit {
   constructor(private supabaseService: SuperbaseService, private router: Router) {}
 
   async ngOnInit() {
-    // Parse the hash fragment and set the session
+    
     if (window.location.hash) {
       const params = new URLSearchParams(window.location.hash.substring(1));
       const access_token = params.get('access_token');
